@@ -93,7 +93,35 @@ CrossDesk connects your computers from desktop, browser, mobile, and terminal cl
 
 ## Download and platform support
 
-Get a package matching your OS and CPU architecture from the [website](https://www.crossdesk.cn/) or [GitHub Releases](https://github.com/kunkundi/crossdesk/releases), or open the [Web Client](https://web.crossdesk.cn/) directly.
+### 1. Enhanced Fork Downloads (Recommended)
+
+> [!IMPORTANT]
+> Use the **`mote-ink/crossdesk-selfdevelop`** buttons below to download the enhanced build (with Remote Security Mode, Fail-Closed privacy screen, WASAPI speaker anti-leak, service lock-on-disconnect, default password masking, variable-length LAN passwords, and Android tablet UX improvements). **Do not confuse these with the upstream official links below.**
+
+<p>
+  <a href="https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-Windows-x64-Setup.exe">
+    <img src="https://img.shields.io/badge/Windows%20x64-Download%20Installer%20(.exe)-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows x64 Installer" />
+  </a>
+  &nbsp;
+  <a href="https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-arm64-security.apk">
+    <img src="https://img.shields.io/badge/Android%20arm64-Download%20APK%20(.apk)-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Android arm64 APK" />
+  </a>
+  &nbsp;
+  <a href="https://github.com/mote-ink/crossdesk-selfdevelop/releases">
+    <img src="https://img.shields.io/badge/GitHub%20Releases-All%20Fork%20Releases-24292F?style=for-the-badge&logo=github&logoColor=white" alt="View All Fork Releases" />
+  </a>
+</p>
+
+| Fork Artifact | Target Platform | Notes | Direct Download |
+| --- | --- | --- | --- |
+| **Windows Installer (Enhanced)** | Windows 10/11 x64 (Control + Host) | NSIS installer with Windows service, privacy overlay, and `usbmmidd_v2` driver | [CrossDesk-v1.7.8-1-Windows-x64-Setup.exe](https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-Windows-x64-Setup.exe) |
+| **Android APK (Enhanced)** | Android 8.0+ arm64 (Control only) | Debug-signed APK; uninstall any official Play/Release build first if installed | [CrossDesk-v1.7.8-1-arm64-security.apk](https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-arm64-security.apk) |
+
+---
+
+### 2. Upstream Official Releases (Without This Fork's Enhancements)
+
+For macOS, Linux, iOS, HarmonyOS, or the unmodified upstream build, visit the [official website](https://www.crossdesk.cn/), [upstream GitHub Releases](https://github.com/kunkundi/crossdesk/releases), or open the [Web Client](https://web.crossdesk.cn/).
 
 | Platform | Support and installation |
 | --- | --- |
@@ -149,7 +177,7 @@ On a phone or tablet, paste the address shown by the host into **Device ID, IP o
 
 1. **Switch modes.** Open the desktop client on both computers. Click the top-left mode button to select **Direct IP mode**. If the button is hidden, select **Enable direct IP** under **Settings → General → Network** and save.
 2. **Enter the address.** On the controller, enter the host's displayed `IP:port`, for example `192.168.1.20:52888` or `[2001:db8::20]:52888`, and click **Connect**. Omitting the port uses **52888**; use the actual port shown on the host.
-3. **Enter the password.** Use the host's **six-character ASCII letter/digit password** shown in Direct IP mode. You can select **Remember password**. Switching modes also switches the recent device list.
+3. **Enter the password.** Use the host's **variable-length (8–16 generated, 6–32 custom) ASCII letter/digit password** shown in Direct IP mode. You can select **Remember password**. Switching modes also switches the recent device list.
 
 The controller and host must be mutually reachable over a LAN or VPN. Internet access may be available or absent; direct sessions do not depend on a cloud signaling service. The main window lets you select the local IP, edit its port, and change the password. **Listen on all IP interfaces** is enabled by default for IPv4, IPv6, VPN, and other local interfaces on a shared port; change it under **Settings → General → Network**. Disabling **Enable direct IP** stops listeners, disconnects direct IP sessions, and hides the mode button. See the [direct IP guide](docs/USER_GUIDE_EN.md#lan-direct).
 

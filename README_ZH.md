@@ -93,7 +93,35 @@ CrossDesk 让你从电脑、浏览器、手机或终端（桌面 CLI）连接远
 
 ## 下载与平台支持
 
-从 [官方网站](https://www.crossdesk.cn/) 或 [GitHub Releases](https://github.com/kunkundi/crossdesk/releases) 下载与你的系统和 CPU 架构匹配的安装包；也可直接打开 [Web 客户端](https://web.crossdesk.cn/)。
+### 一、本分支增强版下载（推荐）
+
+> [!IMPORTANT]
+> 请认准以下 **`mote-ink/crossdesk-selfdevelop`** 专属下载入口（包含远程安全模式、防窥屏 Fail-Closed、WASAPI 防漏音、断连自动锁屏、默认隐藏密码、IP 直连不定长密码及平板体验优化）。**不要误点下方原厂链接。**
+
+<p>
+  <a href="https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-Windows-x64-Setup.exe">
+    <img src="https://img.shields.io/badge/Windows%20x64-%E4%B8%8B%E8%BD%BD%E5%AE%89%E8%A3%85%E7%A8%8B%E5%BA%8F%20(.exe)-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="下载 Windows x64 安装程序" />
+  </a>
+  &nbsp;
+  <a href="https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-arm64-security.apk">
+    <img src="https://img.shields.io/badge/Android%20arm64-%E4%B8%8B%E8%BD%BD%E5%AE%89%E8%A3%85%E5%8C%85%20(.apk)-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="下载 Android arm64 APK" />
+  </a>
+  &nbsp;
+  <a href="https://github.com/mote-ink/crossdesk-selfdevelop/releases">
+    <img src="https://img.shields.io/badge/GitHub%20Releases-%E6%9F%A5%E7%9C%8B%E5%85%A8%E9%83%A8%E5%A2%9E%E5%BC%BA%E7%89%88%E6%9C%AC-24292F?style=for-the-badge&logo=github&logoColor=white" alt="查看本分支全部 Releases" />
+  </a>
+</p>
+
+| 本分支专属版本 | 适用设备 | 说明 | 直链下载 |
+| --- | --- | --- | --- |
+| **Windows 安装程序（增强版）** | Windows 10/11 x64（控制 + 被控） | 一键安装向导，内置系统服务、防窥遮罩与 `usbmmidd_v2` 驱动 | [CrossDesk-v1.7.8-1-Windows-x64-Setup.exe](https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-Windows-x64-Setup.exe) |
+| **Android 安装包（增强版）** | Android 8.0+ arm64（仅控制） | 调试签名 APK，若设备已装原厂正式版请先卸载后安装 | [CrossDesk-v1.7.8-1-arm64-security.apk](https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-arm64-security.apk) |
+
+---
+
+### 二、上游原厂官方版（不含本分支安全增强，仅作其他平台参考）
+
+如需 macOS、Linux、iOS、鸿蒙或原厂标准版，可前往原项目 [官方网站](https://www.crossdesk.cn/)、[原厂 GitHub Releases](https://github.com/kunkundi/crossdesk/releases) 或打开 [Web 客户端](https://web.crossdesk.cn/)（注意：原厂版本不包含本分支的增强功能）。
 
 | 平台 | 支持范围与安装要求 |
 | --- | --- |
@@ -149,7 +177,7 @@ cd crossdesk
 
 1. **切换模式。** 使用桌面客户端时，点击左上角模式按钮切换到 **IP 直连模式**。若按钮未显示，在 **设置 → 常规 → 网络连接** 中勾选 **启用 IP 直连** 并保存。
 2. **填写地址。** 在控制端输入被控电脑显示的 `IP:端口`，例如 `192.168.1.20:52888` 或 `[2001:db8::20]:52888`，点击“连接”。只输入 IP 时使用默认端口 **52888**；请以对方界面显示的实际端口为准。
-3. **输入密码。** 输入被控电脑在 IP 直连模式下显示的 **6 位英文字母或数字密码**，可勾选“记住密码”。切换模式时，“近期连接”同步切换为对应模式的设备记录。
+3. **输入密码。** 输入被控电脑在 IP 直连模式下显示的 **8–16 位随机（支持自定义 6–32 位）英文字母或数字密码**，可勾选“记住密码”。切换模式时，“近期连接”同步切换为对应模式的设备记录。
 
 控制端和被控电脑需要在局域网或 VPN 内可互相访问；网络可以有外网，也可以没有外网，直连会话不依赖云端信令服务。主窗口可直接切换本机 IP、修改端口和密码，默认开启所有 IP 接口监听，支持 IPv4 和 IPv6，支持通过 VPN 等接口连接，可在设置的“网络连接”中调整；关闭设置中的“启用 IP 直连”会停止监听、断开 IP 直连会话并隐藏模式按钮。详见 [IP 直连使用指南](docs/USER_GUIDE.md#lan-direct)。
 
