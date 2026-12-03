@@ -268,7 +268,10 @@ void PeerEventHandler::OnSignalStatus(MiniRtcSignalStatus status, const char* us
       runtime->signal_connected_ = true;
       runtime->need_to_send_recent_connections_ = true;
       LOG_INFO("Connected to signal server");
-      SendClientInfo(runtime->peer_, client_id);
+      if (!runtime->config_center_ ||
+          !runtime->config_center_->IsPublicNetworkStealthEnabled()) {
+        SendClientInfo(runtime->peer_, client_id);
+      }
       std::lock_guard<std::mutex> lock(runtime->password_change_mutex_);
       if (runtime->credential_recovery_in_progress_) {
         if (!handler->device_login_.UsedPassword()) {
@@ -309,7 +312,10 @@ void PeerEventHandler::OnSignalStatus(MiniRtcSignalStatus status, const char* us
     } else if (MiniRtcSignalStatus::MiniRtcSignalConnected == status) {
       props->signal_connected_ = true;
       LOG_INFO("Connected to signal server");
-      SendClientInfo(props->peer_, client_id);
+      if (!runtime->config_center_ ||
+          !runtime->config_center_->IsPublicNetworkStealthEnabled()) {
+        SendClientInfo(props->peer_, client_id);
+      }
     } else if (MiniRtcSignalStatus::MiniRtcSignalFailed == status) {
       props->signal_connected_ = false;
     } else if (MiniRtcSignalStatus::MiniRtcSignalClosed == status) {

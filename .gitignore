@@ -16,3 +16,6 @@ xcuserdata/
 
 # CLI npm dependencies
 node_modules/
+
+# Optional local prebuilt Android JNI libraries (Windows local dev)
+apps/android/app/prebuilt_jni/

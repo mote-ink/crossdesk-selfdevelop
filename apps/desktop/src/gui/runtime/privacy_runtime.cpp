@@ -12,6 +12,7 @@
 #include "rd_log.h"
 #include "localization.h"
 #include "runtime/gui_runtime.h"
+#include "screen_lock.h"
 
 namespace crossdesk {
 
@@ -76,10 +77,14 @@ void GuiRuntime::QueuePrivacyCommand(const std::string& remote_id,
 void GuiRuntime::SyncPrivacyScreenSettings() {
   const int language = localization::detail::ClampLanguageIndex(
       static_cast<int>(config_center_->GetLanguage()));
+  const bool security_mode = config_center_->IsRemoteSecurityMode();
+  const bool allow_local_unlock =
+      security_mode ? false : config_center_->IsPrivacyLocalUnlockAllowed();
+  const bool black_screen =
+      security_mode ? true : config_center_->IsPrivacyBlackScreen();
   privacy_.SetText({localization::privacy_screen_unlock_hint[language],
                     localization::privacy_screen_locked_hint[language],
-                    config_center_->IsPrivacyLocalUnlockAllowed(),
-                    config_center_->IsPrivacyBlackScreen()});
+                    allow_local_unlock, black_screen});
 }
 
 void GuiRuntime::HandlePrivacy() {
@@ -119,16 +124,22 @@ void GuiRuntime::HandlePrivacy() {
   PrivacyStatus status{};
   const uint64_t now = SDL_GetTicks();
   std::vector<std::string> controllers;
+  std::vector<std::string> connected_incoming;
+  bool fail_closed_unsupported = false;
   {
     std::shared_lock lock(connection_status_mutex_);
     if (!privacy_sessions_.CanEnable() ||
         !config_center_->IsEnablePrivacyScreen())
       privacy_.CancelAutomaticResume();
     status = privacy_.Snapshot();
-    for (const auto& [id, state] : connection_status_)
-      if (state == MiniRtcConnectionStatus::MiniRtcConnectionConnected &&
-          privacy_sessions_.Supports(id))
-        controllers.push_back(id);
+    for (const auto& [id, state] : connection_status_) {
+      if (state == MiniRtcConnectionStatus::MiniRtcConnectionConnected) {
+        connected_incoming.push_back(id);
+        if (privacy_sessions_.Supports(id)) controllers.push_back(id);
+        if (PrivacySessionPolicy::IsWebController(id))
+          fail_closed_unsupported = true;
+      }
+    }
     if (!privacy_sessions_.CanEnable()) {
       status.state = PrivacyState::unsupported;
       status.supported = false;
@@ -136,6 +147,31 @@ void GuiRuntime::HandlePrivacy() {
       std::strcpy(status.reason,
                   "A connected controller does not support privacy screen");
     }
+  }
+  const bool on_secure_desktop =
+      std::strstr(status.reason, "Secure desktop or lock screen") != nullptr
+#if defined(_WIN32) || defined(__APPLE__) || (defined(__linux__) && !defined(__OHOS__))
+      || QueryScreenLock() == ScreenLockState::locked
+#endif
+      ;
+  if (config_center_->IsRemoteSecurityMode() && !connected_incoming.empty() &&
+      ((status.state == PrivacyState::failed && !on_secure_desktop) ||
+       fail_closed_unsupported)) {
+    static uint64_t last_fail_closed_tick = 0;
+    if (last_fail_closed_tick == 0 || now - last_fail_closed_tick >= 1000) {
+      last_fail_closed_tick = now;
+      LOG_ERROR(
+          "Remote security mode Fail-Closed: privacy screen state={}, "
+          "unsupported_controller={}, disconnecting {} controller(s)",
+          static_cast<int>(status.state), fail_closed_unsupported,
+          connected_incoming.size());
+      for (const auto& id : connected_incoming) CloseServerController(id);
+      RestoreHostDisplayResolutions(true);
+#if defined(_WIN32) || defined(__APPLE__) || (defined(__linux__) && !defined(__OHOS__))
+      LockScreen();
+#endif
+    }
+    return;
   }
   if (last_privacy_status_tick_ != 0 &&
        status.revision == last_privacy_revision_ &&

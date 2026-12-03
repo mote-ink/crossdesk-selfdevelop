@@ -1,8 +1,18 @@
 <div align="center">
   <img src="docs/images/crossdesk-banner.svg" width="420" alt="CrossDesk 标志：图标在左，双色文字在右" />
+  <p><strong>【二次开发增强分支 · mote-ink/crossdesk-selfdevelop】</strong> 基于 <a href="https://github.com/kunkundi/crossdesk">kunkundi/crossdesk</a>（GPL-3.0-only）二次开发，重点增强远程安全隐私、防漏音、密码策略与 Android 平板交互体验。</p>
   <p>轻量、跨平台的远程桌面，支持电脑、浏览器、移动端和终端连接，用桌面墙集中查看与操控多台设备。</p>
-  <p><a href="https://www.crossdesk.cn/">官方网站</a> · <a href="https://github.com/kunkundi/crossdesk/releases">下载客户端</a> · <a href="#build">构建指南</a> · <a href="https://web.crossdesk.cn/">打开 Web 客户端</a> · <a href="README.md">English</a> · <a href="README_RU.md">Русский</a> · <a href="README_JA.md">日本語</a></p>
+  <p><a href="https://www.crossdesk.cn/">官方网站</a> · <a href="https://github.com/mote-ink/crossdesk-selfdevelop/releases">下载增强版</a> · <a href="https://github.com/kunkundi/crossdesk">上游原仓库</a> · <a href="#build">构建指南</a> · <a href="README.md">English</a> · <a href="README_RU.md">Русский</a> · <a href="README_JA.md">日本語</a></p>
 </div>
+
+> [!NOTE]
+> **二次开发增强特性一览（基于上游 `v1.7.8-1`）**
+> - **远程安全模式（总开关）**：一键联动隐私屏、断开自动锁屏、公网隐身与防漏音；单独关闭任一子开关时弹出二次确认。
+> - **Windows 隐私屏 Fail-Closed 保护**：高优先级覆盖层防截图与本地输入屏蔽；异常失败时自动断开并锁屏（支持在系统锁屏界面正常远程解锁）。
+> - **Session 0 服务级断连锁屏**：通过 `WTSQueryUserToken` + `CreateProcessAsUserW` 支持以 Windows 服务运行时的可靠锁屏。
+> - **公网隐身 & 本地防漏音**：关闭局域网监听/mDNS 与在线状态暴露（不强制降级为中继，保持 P2P 加密直连）；通过 WASAPI 自动静音本机外放并在会话结束后恢复；断开连接自动清空本地剪贴板。
+> - **密码隐私与不定长策略**：全模式连接密码默认掩码隐藏（点击眼睛图标切换）；IP 直连/局域网模式支持 **8–16 位随机密码生成**及 **6–32 位自定义密码**（桌面端与 Android 端同步）。
+> - **画质与平板体验优化**：提高默认起始码率（直连 10 Mbps / 中继 4 Mbps）；Android 端新增息屏/切后台自动断开、隐藏外接鼠标系统圆点指针及断开自动清空剪贴板。
 
 <div align="center">
 

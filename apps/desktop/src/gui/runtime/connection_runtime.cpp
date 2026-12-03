@@ -69,7 +69,8 @@ void GuiRuntime::UnmuteRemoteAudio(const std::shared_ptr<RemoteSession>& props) 
 }
 
 void GuiRuntime::HandleConnectionStatusChange() {
-  if (!signal_connected_ || !peer_) {
+  if (!signal_connected_ || !peer_ ||
+      config_center_->IsPublicNetworkStealthEnabled()) {
     return;
   }
   const auto now = std::chrono::steady_clock::now();
@@ -212,8 +213,10 @@ void GuiRuntime::HandleServerControllerDisconnected(
     connection_status_.erase(remote_id);
     incoming_controllers_changed_ = true;
     preview_subscriptions_.Remove(remote_id);
+    const bool lock_enabled = config_center_->IsLockOnDisconnect() ||
+                              config_center_->IsRemoteSecurityMode();
     disconnect_lock_.Disconnected(remote_id,
-        config_center_->IsLockOnDisconnect() &&
+        lock_enabled &&
         !(managed_host_frontend_ && remote_id.rfind("lan/", 0) != 0));
     remote_input_.Disconnect(remote_id);
     devices_.OnControllerConnectionsChanged();
@@ -255,13 +258,24 @@ void GuiRuntime::HandleServerControllerDisconnected(
   start_mouse_controller_ = false;
   remote_client_id_.clear();
   audio_capture_ = false;
+#ifdef _WIN32
+  if (config_center_ && config_center_->IsRemoteSecurityMode()) {
+    if (OpenClipboard(nullptr)) {
+      EmptyClipboard();
+      CloseClipboard();
+      LOG_INFO("Remote security mode: cleared local clipboard on disconnect");
+    }
+  }
+#endif
 }
 
 void GuiRuntime::HandleScreenLock() {
   // Serialize request consumption with incoming admission so a reconnect
   // cancels a pending lock before it can interrupt the new controller.
   std::unique_lock lock(connection_status_mutex_);
-  if (!disconnect_lock_.TakeRequest(config_center_->IsLockOnDisconnect()))
+  const bool lock_enabled = config_center_->IsLockOnDisconnect() ||
+                            config_center_->IsRemoteSecurityMode();
+  if (!disconnect_lock_.TakeRequest(lock_enabled))
     return;
   // Restore while the interactive desktop is still available. This forced
   // path does not reacquire connection_status_mutex_.
@@ -762,6 +776,8 @@ int GuiRuntime::ConnectTo(const std::string& remote_id, const char* password,
         props->enable_mouse_control_ = !background;
         props->audio_capture_button_pressed_ = !background;
         memcpy(&props->params_, &params_, sizeof(MiniRtcParams));
+        props->params_.turn_mode =
+            static_cast<MiniRtcTurnMode>(config_center_->GetEffectiveTurnMode());
         props->params_.user_id = props->local_id_.c_str();
         props->params_.on_receive_video_frame = PeerEventHandler::OnReceiveVideoBuffer;
         props->peer_events_ = std::make_shared<PeerEventHandler>(*this);

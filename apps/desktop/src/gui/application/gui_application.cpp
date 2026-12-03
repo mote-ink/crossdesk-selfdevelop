@@ -1861,6 +1861,9 @@ void GuiApplication::ResetSettingsUi(bool gallery_window) {
   main->set_privacy_black_screen(config_center_->IsPrivacyBlackScreen());
 #endif
   main->set_lock_on_disconnect_enabled(config_center_->IsLockOnDisconnect());
+  main->set_remote_security_mode_enabled(config_center_->IsRemoteSecurityMode());
+  main->set_public_network_stealth_enabled(config_center_->IsPublicNetworkStealthEnabled());
+  main->set_audio_anti_leak_enabled(config_center_->IsAudioAntiLeakEnabled());
   main->set_trusted_devices_only(config_center_->IsTrustedDevicesOnly());
 #if defined(_WIN32) || defined(__APPLE__) || (defined(__linux__) && !defined(__OHOS__))
   main->set_privacy_setting_available(true);
@@ -2423,7 +2426,7 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
                                              bool remember) {
     const auto props = FindRemoteSession(ui_->connection_dialog_remote_id);
     const std::string password(value);
-    if (!props || password.empty() || password.size() > 6) {
+    if (!props || password.empty() || password.size() >= sizeof(props->remote_password_)) {
       return;
     }
     if (!props->connection_auth_.Begin(password)) return;
@@ -5632,6 +5635,30 @@ bool GuiApplication::PersistSettingsFromUi(bool gallery_window) {
         props->preview_needs_sync_ = true;
     ui_->gallery_synced = {};
   }
+  if (config_center_->SetRemoteSecurityMode(main->get_remote_security_mode_enabled()) != 0) {
+    main->set_settings_save_error(UiText(localization::Literal(
+        "保存失败，请重试", localization_language_index_)));
+    return false;
+  }
+  if (!config_center_->IsRemoteSecurityMode()) {
+    if (config_center_->SetPublicNetworkStealth(main->get_public_network_stealth_enabled()) != 0) {
+      main->set_settings_save_error(UiText(localization::Literal(
+          "保存失败，请重试", localization_language_index_)));
+      return false;
+    }
+    if (config_center_->SetAudioAntiLeak(main->get_audio_anti_leak_enabled()) != 0) {
+      main->set_settings_save_error(UiText(localization::Literal(
+          "保存失败，请重试", localization_language_index_)));
+      return false;
+    }
+  }
+  main->set_privacy_on_connect_enabled(config_center_->IsEnablePrivacyScreen());
+  main->set_lock_on_disconnect_enabled(config_center_->IsLockOnDisconnect());
+  main->set_public_network_stealth_enabled(config_center_->IsPublicNetworkStealthEnabled());
+  main->set_audio_anti_leak_enabled(config_center_->IsAudioAntiLeakEnabled());
+  ApplyLanSettings();
+  SyncPrivacyScreenSettings();
+  devices_.SyncAudioAntiLeak();
   if (config_center_->SetTrustedDevicesOnly(main->get_trusted_devices_only()) != 0) {
     main->set_settings_save_error(UiText(localization::Literal(
         "无法保存可信设备设置，请重试。", localization_language_index_)));
@@ -6458,7 +6485,7 @@ bool GuiApplication::AddGalleryDevice(const std::string& input,
       return false;
     }
     if (!lan::ValidPassword(password))
-      return error("访问密码必须为 6 位英文字母或数字，区分大小写。");
+      return error("访问密码必须为 6–32 位英文字母或数字，区分大小写。");
   } else {
     id = gallery::Workspace::NormalizeId(input);
     if (!gallery::Workspace::ValidId(id))

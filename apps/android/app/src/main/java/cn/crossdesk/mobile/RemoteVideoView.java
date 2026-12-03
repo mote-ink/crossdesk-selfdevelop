@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.PixelCopy;
+import android.view.PointerIcon;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.Surface;
@@ -195,7 +196,17 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
             }
             return true;
         });
+        final PointerIcon hiddenPointer = PointerIcon.getSystemIcon(context, PointerIcon.TYPE_NULL);
+        setPointerIcon(hiddenPointer);
+        video.setPointerIcon(hiddenPointer);
+        cursor.setPointerIcon(hiddenPointer);
         setContentDescription(L10n.tr("远程桌面：轻触点击，拖动移动，长按右键，双指捏合缩放，放大后双指拖动画面，原始比例下双指上下滑动滚动"));
+    }
+    @Override public PointerIcon onResolvePointerIcon(MotionEvent event, int pointerIndex) {
+        if (!pictureInPicture && isMouse(event)) {
+            return PointerIcon.getSystemIcon(getContext(), PointerIcon.TYPE_NULL);
+        }
+        return super.onResolvePointerIcon(event, pointerIndex);
     }
     void videoSize(int width, int height) {
         if (width <= 0 || height <= 0) return;

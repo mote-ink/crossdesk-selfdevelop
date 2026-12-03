@@ -201,6 +201,12 @@ int ConfigCenter::Load(LoadMode mode) {
   relay_start_bitrate_bps_ = ReadStartingBitrate(
       *ini_, section_, "relay_start_bitrate_bps", kDefaultRelayStartBitrateBps,
       &ini_->invalid_start_bitrates);
+  if (direct_start_bitrate_bps_ == 2'500'000) {
+    direct_start_bitrate_bps_ = kDefaultDirectStartBitrateBps;
+  }
+  if (relay_start_bitrate_bps_ == 1'500'000) {
+    relay_start_bitrate_bps_ = kDefaultRelayStartBitrateBps;
+  }
   disable_receiver_padding_probing_ = ini_->GetBoolValue(
       section_, "disable_receiver_padding_probing",
       kDefaultDisableReceiverPaddingProbing);
@@ -252,6 +258,12 @@ int ConfigCenter::Load(LoadMode mode) {
   privacy_black_screen_.store(ini_->GetBoolValue(section_, "privacy_black_screen", false));
   lock_on_disconnect_.store(
       ini_->GetBoolValue(section_, "lock_on_disconnect", false));
+  remote_security_mode_.store(
+      ini_->GetBoolValue(section_, "remote_security_mode", false));
+  public_network_stealth_.store(
+      ini_->GetBoolValue(section_, "public_network_stealth", false));
+  audio_anti_leak_.store(
+      ini_->GetBoolValue(section_, "audio_anti_leak", false));
   trusted_devices_only_.store(
       ini_->GetValue(section_, "trusted_devices_only", nullptr) != nullptr &&
       ini_->GetBoolValue(section_, "trusted_devices_only", true));
@@ -394,6 +406,9 @@ int ConfigCenter::Save() {
 #endif
   ini_->SetBoolValue(section_, "privacy_black_screen", privacy_black_screen_.load());
   ini_->SetBoolValue(section_, "lock_on_disconnect", lock_on_disconnect_.load());
+  ini_->SetBoolValue(section_, "remote_security_mode", remote_security_mode_.load());
+  ini_->SetBoolValue(section_, "public_network_stealth", public_network_stealth_.load());
+  ini_->SetBoolValue(section_, "audio_anti_leak", audio_anti_leak_.load());
   ini_->SetBoolValue(section_, "trusted_devices_only", trusted_devices_only_.load());
   ini_->SetBoolValue(section_, "save_remote_previews",
                     save_remote_previews_.load());
@@ -437,6 +452,9 @@ std::string ConfigCenter::ExportSharedHostConfig() const {
   host.SetLongValue(section_, "video_encode_format", static_cast<long>(video_encode_format_));
   host.SetBoolValue(section_, "trusted_devices_only", trusted_devices_only_.load());
   host.SetBoolValue(section_, "lock_on_disconnect", lock_on_disconnect_.load());
+  host.SetBoolValue(section_, "remote_security_mode", remote_security_mode_.load());
+  host.SetBoolValue(section_, "public_network_stealth", public_network_stealth_.load());
+  host.SetBoolValue(section_, "audio_anti_leak", audio_anti_leak_.load());
   host.SetBoolValue(section_, "enable_privacy_screen", false);
   host.SetBoolValue(section_, "save_remote_previews", false);
   host.SetBoolValue(section_, "enable_ip_direct", false);
@@ -468,6 +486,9 @@ int ConfigCenter::ApplySharedHostConfig(const std::string& contents, bool* save_
       kDefaultDisableReceiverPaddingProbing);
   const bool trusted = host.GetBoolValue(section_, "trusted_devices_only", false);
   const bool lock = host.GetBoolValue(section_, "lock_on_disconnect", lock_on_disconnect_.load());
+  const bool security_mode = host.GetBoolValue(section_, "remote_security_mode", remote_security_mode_.load());
+  const bool stealth = host.GetBoolValue(section_, "public_network_stealth", public_network_stealth_.load());
+  const bool audio_anti_leak = host.GetBoolValue(section_, "audio_anti_leak", audio_anti_leak_.load());
   MiniRtcSignalServerAddress address{};
   if (!IsValidTurnModeValue(turn) || !format ||
       (self_hosted && (port < 1 || port > 65535 ||
@@ -481,7 +502,10 @@ int ConfigCenter::ApplySharedHostConfig(const std::string& contents, bool* save_
                    {"disable_receiver_padding_probing",
                     disable_receiver_padding_probing ? "true" : "false"},
                    {"trusted_devices_only", trusted ? "true" : "false"},
-                   {"lock_on_disconnect", lock ? "true" : "false"}}) != 0) {
+                   {"lock_on_disconnect", lock ? "true" : "false"},
+                   {"remote_security_mode", security_mode ? "true" : "false"},
+                   {"public_network_stealth", stealth ? "true" : "false"},
+                   {"audio_anti_leak", audio_anti_leak ? "true" : "false"}}) != 0) {
     if (save_failed) *save_failed = true;
     return -1;
   }
@@ -496,6 +520,9 @@ int ConfigCenter::ApplySharedHostConfig(const std::string& contents, bool* save_
   video_encode_format_ = *format;
   trusted_devices_only_.store(trusted);
   lock_on_disconnect_.store(lock);
+  remote_security_mode_.store(security_mode);
+  public_network_stealth_.store(stealth);
+  audio_anti_leak_.store(audio_anti_leak);
   return 0;
 }
 
@@ -771,6 +798,65 @@ int ConfigCenter::SetLockOnDisconnect(bool enabled) {
 
 bool ConfigCenter::IsLockOnDisconnect() const {
   return lock_on_disconnect_.load();
+}
+
+int ConfigCenter::SetRemoteSecurityMode(bool enabled) {
+  if (enabled) {
+    if (StoreValues({{"remote_security_mode", "true"},
+                     {"enable_privacy_screen", "true"},
+                     {"lock_on_disconnect", "true"},
+                     {"public_network_stealth", "true"},
+                     {"audio_anti_leak", "true"}}) != 0) {
+      return -1;
+    }
+    remote_security_mode_.store(true);
+    enable_privacy_screen_.store(true);
+    lock_on_disconnect_.store(true);
+    public_network_stealth_.store(true);
+    audio_anti_leak_.store(true);
+    LOG_INFO("Remote security mode enabled with privacy, disconnect-lock, stealth, and audio anti-leak");
+    return 0;
+  }
+  if (StoreValues({{"remote_security_mode", "false"}}) != 0) return -1;
+  remote_security_mode_.store(false);
+  LOG_INFO("Remote security mode disabled");
+  return 0;
+}
+
+bool ConfigCenter::IsRemoteSecurityMode() const {
+  return remote_security_mode_.load();
+}
+
+int ConfigCenter::SetPublicNetworkStealth(bool enabled) {
+  if (StoreValues({{"public_network_stealth", enabled ? "true" : "false"}}) != 0)
+    return -1;
+  public_network_stealth_.store(enabled);
+  LOG_INFO("Public network stealth: {}", enabled);
+  return 0;
+}
+
+bool ConfigCenter::IsPublicNetworkStealthEnabled() const {
+  return public_network_stealth_.load();
+}
+
+int ConfigCenter::SetAudioAntiLeak(bool enabled) {
+  if (StoreValues({{"audio_anti_leak", enabled ? "true" : "false"}}) != 0)
+    return -1;
+  audio_anti_leak_.store(enabled);
+  LOG_INFO("Audio anti-leak: {}", enabled);
+  return 0;
+}
+
+bool ConfigCenter::IsAudioAntiLeakEnabled() const {
+  return audio_anti_leak_.load();
+}
+
+ConfigCenter::TURN_MODE ConfigCenter::GetEffectiveTurnMode() const {
+  return turn_mode_;
+}
+
+bool ConfigCenter::IsLanExposureAllowed() const {
+  return enable_ip_direct_ && !public_network_stealth_.load();
 }
 
 int ConfigCenter::SetSaveRemotePreviews(bool enabled) {

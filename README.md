@@ -1,8 +1,18 @@
 <div align="center">
   <img src="docs/images/crossdesk-banner.svg" width="420" alt="CrossDesk logo with the icon on the left and a two-tone wordmark on the right" />
+  <p><strong>[Enhanced Fork · mote-ink/crossdesk-selfdevelop]</strong> Based on <a href="https://github.com/kunkundi/crossdesk">kunkundi/crossdesk</a> (GPL-3.0-only), adding hardened Windows privacy/security controls, audio anti-leak, variable-length LAN passwords, and Android tablet improvements.</p>
   <p>A lightweight, cross-platform remote desktop for computers, browsers, mobile devices, and terminals, with DeskHub for viewing and controlling multiple desktops.</p>
-  <p><a href="https://www.crossdesk.cn/">Website</a> · <a href="https://github.com/kunkundi/crossdesk/releases">Download</a> · <a href="#build">Build guide</a> · <a href="https://web.crossdesk.cn/">Open Web Client</a> · <a href="README_ZH.md">中文</a> · <a href="README_RU.md">Русский</a> · <a href="README_JA.md">日本語</a></p>
+  <p><a href="https://www.crossdesk.cn/">Website</a> · <a href="https://github.com/mote-ink/crossdesk-selfdevelop/releases">Releases</a> · <a href="https://github.com/kunkundi/crossdesk">Upstream Repo</a> · <a href="#build">Build guide</a> · <a href="README_ZH.md">中文</a> · <a href="README_RU.md">Русский</a> · <a href="README_JA.md">日本語</a></p>
 </div>
+
+> [!NOTE]
+> **Key Enhancements Over Upstream `v1.7.8-1`**
+> - **Remote Security Mode**: Master toggle coordinating privacy screen, lock-on-disconnect, public network stealth, and speaker anti-leak with sub-switch confirmation prompts.
+> - **Fail-Closed Windows Privacy Screen**: High-band capture-excluded privacy cover with local input blocking; automatically disconnects and locks on failure while still allowing remote unlock from the Windows Lock Screen.
+> - **Session 0 Service Lock-on-Disconnect**: Reliable workstation locking even when running as `CrossDeskService`.
+> - **Public Network Stealth & Audio Anti-Leak**: Disables LAN exposure/mDNS and presence metadata leaks without forcing relay fallback; mutes local Windows speaker via WASAPI during remote sessions and clears clipboard on disconnect.
+> - **Default Password Masking & Variable-Length LAN Passwords**: Passwords are hidden by default across all modes; LAN / IP-direct mode generates random **8–16 char** passwords and accepts **6–32 char** custom passwords (synced across desktop and Android).
+> - **Quality & Android Tablet UX**: Higher default starting bitrates (10 Mbps direct / 4 Mbps relay), auto-disconnect on screen-off or backgrounding, external mouse pointer hiding, and clipboard clearing on disconnect.
 
 <div align="center">
 

@@ -91,9 +91,9 @@ class Windows {
         RECT actual{};
         if ((!GetWindowRect(hwnd, &actual) || !SameRect(actual, rect) ||
              !IsWindowVisible(hwnd)) &&
-            !SetWindowPos(hwnd, nullptr, rect.left, rect.top,
+            !SetWindowPos(hwnd, HWND_TOPMOST, rect.left, rect.top,
                           rect.right - rect.left, rect.bottom - rect.top,
-                          SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW))
+                          SWP_NOACTIVATE | SWP_SHOWWINDOW))
           return Fail(L"Reposition high-band cover");
         continue;
       }
@@ -111,9 +111,9 @@ class Windows {
       const HRESULT peek = DwmSetWindowAttribute(hwnd, DWMWA_EXCLUDED_FROM_PEEK,
                                                  &yes, sizeof(yes));
       if (FAILED(peek)) return Fail(L"Exclude high-band cover from Peek", peek);
-      if (!SetWindowPos(hwnd, nullptr, rect.left, rect.top,
+      if (!SetWindowPos(hwnd, HWND_TOPMOST, rect.left, rect.top,
                         rect.right - rect.left, rect.bottom - rect.top,
-                        SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW) ||
+                        SWP_NOACTIVATE | SWP_SHOWWINDOW) ||
           !RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW))
         return Fail(L"Present high-band cover");
     }

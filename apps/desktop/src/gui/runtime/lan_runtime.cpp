@@ -22,7 +22,7 @@ void GuiRuntime::RegisterStreams(MiniRtcPeerPtr* peer, size_t displays) {
 }
 void GuiRuntime::InitializeLan() {
   if (unattended_host_ || stopping_ || lan_ ||
-      !config_center_->IsIpDirectEnabled()) return;
+      !config_center_->IsLanExposureAllowed()) return;
 #if defined(__linux__) && !defined(__OHOS__)
   if (HeadlessConsole::Instance().active()) return;
 #endif
@@ -141,7 +141,7 @@ void GuiRuntime::InitializeLan() {
   }
 }
 void GuiRuntime::ApplyLanSettings() {
-  if (config_center_->IsIpDirectEnabled()) {
+  if (config_center_->IsLanExposureAllowed()) {
     InitializeLan();
   } else {
     lan_connecting_.reset();

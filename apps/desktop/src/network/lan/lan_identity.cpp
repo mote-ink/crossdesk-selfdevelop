@@ -448,7 +448,7 @@ std::string RandomHex(size_t bytes) {
   return Hex(data.data(), bytes);
 }
 bool ValidPassword(const std::string& password) {
-  return password.size() == 6 &&
+  return password.size() >= 6 && password.size() <= 32 &&
          password.find_first_not_of(
              "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxy"
              "z") == std::string::npos;
@@ -563,12 +563,25 @@ std::pair<std::string, nlohmann::json> Identity::GeneratePassword() {
   constexpr std::string_view alphabet =
       "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
   constexpr auto unbiased_limit = 256 - 256 % alphabet.size();
+  constexpr size_t min_len = 8;
+  constexpr size_t max_len = 16;
+  constexpr size_t len_span = max_len - min_len + 1;
+  constexpr auto unbiased_len_limit = 256 - 256 % len_span;
+  size_t target_len = min_len;
+  while (true) {
+    unsigned char len_byte = 0;
+    Require(RAND_bytes(&len_byte, 1) == 1, "Cannot generate LAN password");
+    if (len_byte < unbiased_len_limit) {
+      target_len = min_len + (len_byte % len_span);
+      break;
+    }
+  }
   std::string password;
-  // Match cloud password generation: unbiased ASCII alphanumeric characters,
-  // regenerating all-numeric results. Existing numeric passwords remain valid.
+  // Unbiased variable-length (8-16) ASCII alphanumeric LAN password,
+  // regenerating all-numeric results.
   do {
     password.clear();
-    while (password.size() < 6) {
+    while (password.size() < target_len) {
       unsigned char byte = 0;
       Require(RAND_bytes(&byte, 1) == 1, "Cannot generate LAN password");
       if (byte < unbiased_limit) password += alphabet[byte % alphabet.size()];
@@ -579,7 +592,7 @@ std::pair<std::string, nlohmann::json> Identity::GeneratePassword() {
 void Identity::SetPassword(const std::string& password,
                            const nlohmann::json& verifier) {
   Require(ValidPassword(password),
-          "LAN password must contain exactly 6 ASCII letters or digits");
+          "LAN password must contain 6 to 32 ASCII letters or digits");
   Require(CurrentVerifier(verifier), "Invalid LAN password verifier");
   Secret key{PasswordKey(directory_, !state_.contains("password"))};
   auto next = state_;

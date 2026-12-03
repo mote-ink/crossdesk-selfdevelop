@@ -167,6 +167,11 @@ export global UiStrings {
     in-out property <string> privacy-black-screen: "Use a black privacy screen";
     in-out property <string> privacy-on-connect: "Privacy screen on connect";
     in-out property <string> lock-on-disconnect: "Lock screen on disconnect";
+    in-out property <string> remote-security-mode: "Remote security mode";
+    in-out property <string> public-network-stealth: "Public network stealth";
+    in-out property <string> audio-anti-leak: "Audio anti-leak (mute local speaker)";
+    in-out property <string> security-subswitch-confirm-title: "Disable Remote Security Mode?";
+    in-out property <string> security-subswitch-confirm-message: "Turning off this option will also disable Remote Security Mode. Continue?";
     in-out property <string> file-save-path: "File save path";
     in-out property <string> default-desktop: "Desktop";
     in-out property <string> server-host: "Server host";
@@ -627,7 +632,7 @@ export component MainWindow inherits Window {
     }
     private property <string> id-connection-draft;
     private property <string> ip-connection-draft;
-    private property <bool> lan-password-visible: true;
+    private property <bool> lan-password-visible: false;
     private property <bool> active-password-visible: root.lan-mode ? root.lan-password-visible : root.password-visible;
     private property <string> active-password: root.lan-mode ? root.lan-new-password : root.local-password;
     changed active-password => {
@@ -763,7 +768,7 @@ export component MainWindow inherits Window {
         } else { root.connection-cancel(); }
     }
     in-out property <string> remote-id-input: "";
-    in property <bool> password-visible: true;
+    in property <bool> password-visible: false;
     in property <bool> password-change-pending: false;
     in property <HostPresence> host-presence: unused;
     in property <bool> signal-connected: false;
@@ -938,6 +943,11 @@ export component MainWindow inherits Window {
     in-out property <bool> privacy-black-screen: false;
     in property <bool> lock-on-disconnect-available: false;
     in-out property <bool> lock-on-disconnect-enabled: false;
+    in-out property <bool> remote-security-mode-enabled: false;
+    in-out property <bool> public-network-stealth-enabled: false;
+    in-out property <bool> audio-anti-leak-enabled: false;
+    in-out property <bool> security-subswitch-confirm-open: false;
+    in-out property <string> security-subswitch-target: "";
     in-out property <bool> trusted-devices-only: false;
     in-out property <bool> trusted-devices-open: false;
     in property <[TrustedDeviceEntry]> trusted-devices;
@@ -1835,8 +1845,11 @@ export component MainWindow inherits Window {
                     outline-color: UiSurface.edge;
                     Text {
                         x: 12px; width: copy-separator.x - self.x - 4px; height: parent.height;
-                        text: root.active-password == "" ? "—" : root.active-password-visible ? root.active-password : "••••••";
-                        font-size: 20px; font-weight: 500; letter-spacing: 2px;
+                        text: root.active-password == "" ? "—" : root.active-password-visible ? root.active-password : "••••••••";
+                        font-size: root.active-password-visible && root.active-password.character-count > 10 ? 15px : 20px;
+                        font-weight: 500;
+                        letter-spacing: root.active-password-visible && root.active-password.character-count > 10 ? 1px : 2px;
+                        overflow: elide;
                         color: WorkbenchStyle.text; vertical-alignment: center;
                     }
                     SurfaceSeparator {
@@ -2767,18 +2780,18 @@ export component MainWindow inherits Window {
                 padding: 24px;
                 spacing: 16px;
                 Text {
-                    text: UiStrings.new-password; color: WorkbenchStyle.text;
+                    text: root.lan-mode ? GalleryStrings.texts[15] : UiStrings.new-password; color: WorkbenchStyle.text;
                     font-size: 13px; font-weight: 500; wrap: word-wrap;
                     min-height: 22px; vertical-alignment: center;
                 }
                 PasswordInput {
                     width: parent.width - 48px; height: 38px; text-size: 16px;
                     text <=> root.new-password-input;
-                    max-length: 6;
+                    max-length: root.lan-mode ? 32 : 6;
                     error: root.reset-password-invalid;
                 }
                 if root.reset-password-invalid: Text {
-                    text: UiStrings.invalid-password; color: #b42318; font-size: 12px; wrap: word-wrap;
+                    text: root.lan-mode ? GalleryStrings.texts[15] : UiStrings.invalid-password; color: #b42318; font-size: 12px; wrap: word-wrap;
                 }
                 HorizontalLayout {
                     spacing: 12px; height: 34px;
@@ -3153,7 +3166,7 @@ export component MainWindow inherits Window {
             }
             if root.lan-open && !root.lan-connecting: PasswordInput {
                 x: (parent.width - self.width) / 2; y: connection-prompt-text.y + connection-prompt-text.height + 16px;
-                width: 164px; height: 36px; text-size: 16px; max-length: 6;
+                width: 164px; height: 36px; text-size: 16px; max-length: 32;
                 border-radius: UiRadius.control;
                 text <=> root.lan-access-password;
                 accepted => { root.submit-connection-password(); }
@@ -3479,13 +3492,69 @@ export component MainWindow inherits Window {
                         }
                         SettingsGroup {
                             title: GalleryStrings.texts[120];
-                            rows: 5 + (root.privacy-black-screen-available ? 1 : 0)
+                            rows: 8 + (root.privacy-black-screen-available ? 1 : 0)
                                 + (root.mac-permission-settings-visible ? 1 : 0)
                                 + (root.portable-service-settings-visible ? 1 : 0);
-                            SettingsToggleRow { label: UiStrings.privacy-on-connect; checked <=> root.privacy-on-connect-enabled; enabled: root.privacy-setting-available; }
+                            SettingsToggleRow {
+                                label: UiStrings.remote-security-mode;
+                                checked <=> root.remote-security-mode-enabled;
+                                clicked => {
+                                    if (root.remote-security-mode-enabled) {
+                                        if (root.privacy-setting-available) { root.privacy-on-connect-enabled = true; }
+                                        if (root.lock-on-disconnect-available) { root.lock-on-disconnect-enabled = true; }
+                                        root.public-network-stealth-enabled = true;
+                                        root.audio-anti-leak-enabled = true;
+                                    }
+                                }
+                            }
+                            SettingsToggleRow {
+                                label: UiStrings.privacy-on-connect;
+                                checked <=> root.privacy-on-connect-enabled;
+                                enabled: root.privacy-setting-available;
+                                toggle-on-click: !(root.remote-security-mode-enabled && self.checked);
+                                clicked => {
+                                    if (root.remote-security-mode-enabled && self.checked) {
+                                        root.security-subswitch-target = "privacy";
+                                        root.security-subswitch-confirm-open = true;
+                                    }
+                                }
+                            }
                             if root.privacy-black-screen-available: SettingsToggleRow { label: UiStrings.privacy-black-screen; checked <=> root.privacy-black-screen; }
                             SettingsToggleRow { label: UiStrings.privacy-local-unlock; checked <=> root.privacy-local-unlock-allowed; enabled: root.privacy-setting-available; }
-                            SettingsToggleRow { label: UiStrings.lock-on-disconnect; checked <=> root.lock-on-disconnect-enabled; enabled: root.lock-on-disconnect-available; }
+                            SettingsToggleRow {
+                                label: UiStrings.lock-on-disconnect;
+                                checked <=> root.lock-on-disconnect-enabled;
+                                enabled: root.lock-on-disconnect-available;
+                                toggle-on-click: !(root.remote-security-mode-enabled && self.checked);
+                                clicked => {
+                                    if (root.remote-security-mode-enabled && self.checked) {
+                                        root.security-subswitch-target = "lock";
+                                        root.security-subswitch-confirm-open = true;
+                                    }
+                                }
+                            }
+                            SettingsToggleRow {
+                                label: UiStrings.public-network-stealth;
+                                checked <=> root.public-network-stealth-enabled;
+                                toggle-on-click: !(root.remote-security-mode-enabled && self.checked);
+                                clicked => {
+                                    if (root.remote-security-mode-enabled && self.checked) {
+                                        root.security-subswitch-target = "stealth";
+                                        root.security-subswitch-confirm-open = true;
+                                    }
+                                }
+                            }
+                            SettingsToggleRow {
+                                label: UiStrings.audio-anti-leak;
+                                checked <=> root.audio-anti-leak-enabled;
+                                toggle-on-click: !(root.remote-security-mode-enabled && self.checked);
+                                clicked => {
+                                    if (root.remote-security-mode-enabled && self.checked) {
+                                        root.security-subswitch-target = "audio";
+                                        root.security-subswitch-confirm-open = true;
+                                    }
+                                }
+                            }
                             SettingsToggleRow { label: TrustStrings.only; checked <=> root.trusted-devices-only; }
                             SettingsRow {
                                 label: TrustStrings.title; divider: root.mac-permission-settings-visible || root.portable-service-settings-visible;
@@ -3644,6 +3713,51 @@ export component MainWindow inherits Window {
             SettingsButton {
                 x: parent.width - 116px; y: parent.height - 48px; width: 92px; primary: true;
                 text: UiStrings.ok; clicked => { root.autostart-guide-open = false; }
+            }
+        }
+    }
+
+    if root.security-subswitch-confirm-open: Rectangle {
+        background: #15223835;
+        z: 52;
+        TouchArea { clicked => { focus-sink.focus(); } }
+        DialogSurface {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 360px; height: 176px;
+            border-radius: UiRadius.surface; outline-color: UiSurface.edge; background: #f8fafc;
+            TouchArea { clicked => { focus-sink.focus(); } }
+            Text {
+                x: 20px; y: 18px; width: parent.width - 40px; height: 24px;
+                text: UiStrings.security-subswitch-confirm-title;
+                color: WorkbenchStyle.text; font-size: 15px; font-weight: 600;
+            }
+            Text {
+                x: 20px; y: 50px; width: parent.width - 40px; height: 56px;
+                text: UiStrings.security-subswitch-confirm-message;
+                color: WorkbenchStyle.text; font-size: 13px; wrap: word-wrap;
+            }
+            SettingsButton {
+                x: parent.width - 216px; y: parent.height - 48px; width: 92px;
+                text: UiStrings.cancel;
+                clicked => { root.security-subswitch-confirm-open = false; }
+            }
+            SettingsButton {
+                x: parent.width - 112px; y: parent.height - 48px; width: 92px; primary: true;
+                text: UiStrings.ok;
+                clicked => {
+                    root.remote-security-mode-enabled = false;
+                    if (root.security-subswitch-target == "privacy") {
+                        root.privacy-on-connect-enabled = false;
+                    } else if (root.security-subswitch-target == "lock") {
+                        root.lock-on-disconnect-enabled = false;
+                    } else if (root.security-subswitch-target == "stealth") {
+                        root.public-network-stealth-enabled = false;
+                    } else if (root.security-subswitch-target == "audio") {
+                        root.audio-anti-leak-enabled = false;
+                    }
+                    root.security-subswitch-confirm-open = false;
+                }
             }
         }
     }

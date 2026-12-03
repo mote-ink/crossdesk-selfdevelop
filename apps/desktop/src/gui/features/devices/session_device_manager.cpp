@@ -433,13 +433,38 @@ std::string SessionDeviceManager::SendServiceMouseCommand(int x, int y,
 }
 #endif
 
+void SessionDeviceManager::SyncAudioAntiLeak() {
+#ifdef _WIN32
+  if (owner_.unattended_host_) return;
+  const bool anti_leak =
+      owner_.config_center_ &&
+      (owner_.config_center_->IsAudioAntiLeakEnabled() ||
+       owner_.config_center_->IsRemoteSecurityMode());
+  bool has_incoming_controller = speaker_capture_requested_.load(std::memory_order_relaxed);
+  if (!has_incoming_controller) {
+    std::shared_lock lock(owner_.connection_status_mutex_);
+    has_incoming_controller = std::any_of(
+        owner_.connection_status_.begin(), owner_.connection_status_.end(),
+        [](const auto& entry) {
+          return entry.second ==
+                 MiniRtcConnectionStatus::MiniRtcConnectionConnected;
+        });
+  }
+  speaker_mute_guard_.SetEngaged(anti_leak && has_incoming_controller);
+#endif
+}
+
 void SessionDeviceManager::StartSpeakerCapturer() {
   if (owner_.unattended_host_) return;
+  speaker_capture_requested_.store(true, std::memory_order_relaxed);
+  SyncAudioAntiLeak();
   speaker_capture_.SetEnabled(true);
 }
 
 void SessionDeviceManager::StopSpeakerCapturer() {
+  speaker_capture_requested_.store(false, std::memory_order_relaxed);
   speaker_capture_.SetEnabled(false);
+  SyncAudioAntiLeak();
 }
 
 bool SessionDeviceManager::SyncDisplayInfo() {
@@ -748,6 +773,9 @@ void SessionDeviceManager::UpdateInteractions(bool window_shortcut_in_progress) 
   // selections before starting capture or allowing an early input return.
   owner_.HandleDisplayResolutionChanges();
 #ifdef _WIN32
+  if (audio_anti_leak_dirty_.exchange(false, std::memory_order_relaxed)) {
+    SyncAudioAntiLeak();
+  }
   if (owner_.screen_capturer_is_started_ &&
       cursor_capture_dirty_.load(std::memory_order_relaxed)) {
     if (auto* windows = dynamic_cast<ScreenCapturerWin*>(screen_capturer_)) {
@@ -991,7 +1019,11 @@ std::vector<HostDisplay> SessionDeviceManager::host_display_list() const {
 void SessionDeviceManager::DestroyDevices() {
   owner_.screen_capturer_is_started_ = false;
   screen_sharing_power_.SetSharing(false);
+  speaker_capture_requested_.store(false, std::memory_order_relaxed);
   speaker_capture_.Shutdown();
+#ifdef _WIN32
+  speaker_mute_guard_.Release();
+#endif
   StopMouseController(true);
   if (screen_capturer_) {
     screen_capturer_->Destroy();

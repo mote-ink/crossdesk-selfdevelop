@@ -29,6 +29,9 @@
 #ifdef __APPLE__
 #include "platform/macos/virtual_display/headless_display.h"
 #endif
+#ifdef _WIN32
+#include "platform/windows/speaker_capturer/windows_speaker_mute_guard.h"
+#endif
 
 struct SDL_AudioStream;
 
@@ -53,7 +56,9 @@ public:
   // notification on the UI thread before reading the map under its mutex.
   void OnControllerConnectionsChanged() {
     cursor_capture_dirty_.store(true, std::memory_order_relaxed);
+    audio_anti_leak_dirty_.store(true, std::memory_order_relaxed);
   }
+  void SyncAudioAntiLeak();
   void DestroyDevices();
   void DestroyFactories();
 
@@ -137,6 +142,11 @@ private:
   MacHeadlessDisplay headless_display_;
 #endif
   std::atomic<bool> cursor_capture_dirty_{true};
+  std::atomic<bool> audio_anti_leak_dirty_{false};
+  std::atomic<bool> speaker_capture_requested_{false};
+#ifdef _WIN32
+  WindowsSpeakerMuteGuard speaker_mute_guard_;
+#endif
   SpeakerCaptureController speaker_capture_;
   DeviceControllerFactory *device_controller_factory_ = nullptr;
   MouseController *mouse_controller_ = nullptr;

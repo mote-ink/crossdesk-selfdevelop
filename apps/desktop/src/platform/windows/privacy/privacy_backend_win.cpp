@@ -22,6 +22,7 @@
 #include "privacy_topology.h"
 #include "privacy_window_visibility.h"
 #include "rd_log.h"
+#include "windows_physical_display_guard.h"
 
 namespace crossdesk {
 namespace {
@@ -64,6 +65,7 @@ BOOL CALLBACK EnumMonitor(HMONITOR monitor, HDC, LPRECT, LPARAM data) {
 class WindowsPrivacyBackend final : public PrivacyBackend {
  public:
   WindowsPrivacyBackend() {
+    WindowsPhysicalDisplayGuard::RecoverOrphanedDisplayTopology();
     wake_event_ = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (!wake_event_) wake_error_ = Error("CreateEventW privacy commands");
   }
@@ -122,17 +124,21 @@ class WindowsPrivacyBackend final : public PrivacyBackend {
     emergency_ = false;
     allow_local_unlock_ = text.allow_local_unlock;
     health_error_.clear();
-    if (!RegisterHotKey(sink_, kHotkeyId,
-                        MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT,
-                        VK_F12)) {
+    if (RegisterHotKey(sink_, kHotkeyId,
+                       MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT,
+                       VK_F12)) {
+      hotkey_ = true;
+    } else if (allow_local_unlock_) {
       error = Error("RegisterHotKey Ctrl+Alt+Shift+F12");
       return false;
     }
-    hotkey_ = true;
     if (!cursor_guard_.Start(error)) return false;
     block_input_ = block_input;
     if (block_input && !input_guard_.Start(sink_, kEmergency, error))
       return false;
+    if (text.black_screen) {
+      physical_display_guard_.Engage();
+    }
     if (!band_guard_.Start(text, error)) return false;
     if (!ReconcileMonitors(error)) return false;
     layout_changed_ = false;
@@ -199,12 +205,13 @@ class WindowsPrivacyBackend final : public PrivacyBackend {
     health_error_.clear();
     std::string cursor_error;
     cursor_guard_.Stop(cursor_error);
+    physical_display_guard_.Release();
   }
 
   bool IsRecovered() const override {
     return band_guard_.stopped() && windows_.empty() &&
            window_events_.empty() && input_guard_.stopped() && !hotkey_ &&
-           cursor_guard_.stopped();
+           cursor_guard_.stopped() && !physical_display_guard_.IsIsolated();
   }
 
   void Wake() override {
@@ -526,6 +533,7 @@ class WindowsPrivacyBackend final : public PrivacyBackend {
   bool block_input_ = false;
   PrivacyCursorGuard cursor_guard_;
   PrivacyBandGuard band_guard_;
+  WindowsPhysicalDisplayGuard physical_display_guard_;
   std::unique_ptr<ScopedWindowsPhysicalCoordinates> dpi_scope_;
   bool registered_ = false;
   bool hotkey_ = false;

@@ -380,7 +380,9 @@ function setup_targets()
             add_files("apps/desktop/src/platform/windows/privacy/*.cpp")
             add_deps("crossdesk_privacy_cursor_helper")
             add_deps("crossdesk_privacy_window", {inherit = false})
-            add_includedirs("apps/desktop/src/platform/windows/input")
+            add_includedirs("apps/desktop/src/platform/windows/input",
+                "apps/desktop/src/platform/windows/virtual_display",
+                "apps/desktop/src/platform/windows/service")
             add_syslinks("Wtsapi32", "Ole32", {public = true})
         elseif is_os("macosx") then
             add_files("apps/desktop/src/platform/macos/privacy/*.mm")

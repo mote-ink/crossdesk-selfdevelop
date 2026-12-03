@@ -83,6 +83,9 @@ class ConfigCenter {
   bool IsAutoVirtualDisplay() const { return auto_virtual_display_.load(); }
 #endif
   int SetLockOnDisconnect(bool enabled);
+  int SetRemoteSecurityMode(bool enabled);
+  int SetPublicNetworkStealth(bool enabled);
+  int SetAudioAntiLeak(bool enabled);
   int SetTrustedDevicesOnly(bool enabled);
   int SetSaveRemotePreviews(bool enabled);
   int SetPauseVideoWhenMinimized(bool enabled);
@@ -128,6 +131,11 @@ class ConfigCenter {
   bool IsPrivacyLocalUnlockAllowed() const;
   bool IsPrivacyBlackScreen() const { return privacy_black_screen_.load(); }
   bool IsLockOnDisconnect() const;
+  bool IsRemoteSecurityMode() const;
+  bool IsPublicNetworkStealthEnabled() const;
+  bool IsAudioAntiLeakEnabled() const;
+  TURN_MODE GetEffectiveTurnMode() const;
+  bool IsLanExposureAllowed() const;
   bool IsTrustedDevicesOnly() const;
   bool IsSaveRemotePreviews() const;
   bool IsPauseVideoWhenMinimized() const;
@@ -160,8 +168,8 @@ class ConfigCenter {
   std::atomic<bool> desktop_realtime_rate_control_{true};
   VIDEO_ENCODE_FORMAT video_encode_format_ = VIDEO_ENCODE_FORMAT::H264_H265;
   TURN_MODE turn_mode_ = TURN_MODE::AUTO_UDP_TCP;
-  static constexpr int kDefaultDirectStartBitrateBps = 2'500'000;
-  static constexpr int kDefaultRelayStartBitrateBps = 1'500'000;
+  static constexpr int kDefaultDirectStartBitrateBps = 10'000'000;
+  static constexpr int kDefaultRelayStartBitrateBps = 4'000'000;
   int direct_start_bitrate_bps_ = kDefaultDirectStartBitrateBps;
   int relay_start_bitrate_bps_ = kDefaultRelayStartBitrateBps;
   static constexpr bool kDefaultDisableReceiverPaddingProbing = true;
@@ -180,6 +188,9 @@ class ConfigCenter {
   std::atomic<bool> auto_virtual_display_{true};
 #endif
   std::atomic<bool> lock_on_disconnect_{false};
+  std::atomic<bool> remote_security_mode_{false};
+  std::atomic<bool> public_network_stealth_{false};
+  std::atomic<bool> audio_anti_leak_{false};
   std::atomic<bool> trusted_devices_only_{false};
   std::atomic<bool> save_remote_previews_{true};
   std::atomic<bool> pause_video_when_minimized_{true};
