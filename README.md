@@ -103,6 +103,10 @@ CrossDesk connects your computers from desktop, browser, mobile, and terminal cl
     <img src="https://img.shields.io/badge/Windows%20x64-Download%20Installer%20(.exe)-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows x64 Installer" />
   </a>
   &nbsp;
+  <a href="https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-Windows-x64-Security.zip">
+    <img src="https://img.shields.io/badge/Windows%20x64-Portable%20ZIP%20(.zip)-0099BC?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows x64 Portable ZIP" />
+  </a>
+  &nbsp;
   <a href="https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-arm64-security.apk">
     <img src="https://img.shields.io/badge/Android%20arm64-Download%20APK%20(.apk)-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Android arm64 APK" />
   </a>
@@ -114,7 +118,8 @@ CrossDesk connects your computers from desktop, browser, mobile, and terminal cl
 
 | Fork Artifact | Target Platform | Notes | Direct Download |
 | --- | --- | --- | --- |
-| **Windows Installer (Enhanced)** | Windows 10/11 x64 (Control + Host) | NSIS installer with Windows service, privacy overlay, and `usbmmidd_v2` driver | [CrossDesk-v1.7.8-1-Windows-x64-Setup.exe](https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-Windows-x64-Setup.exe) |
+| **Windows Installer (Enhanced)** | Windows 10/11 x64 (Control + Host) | NSIS installer with Windows service, privacy overlay, and `usbmmidd_v2` driver (Recommended) | [CrossDesk-v1.7.8-1-Windows-x64-Setup.exe](https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-Windows-x64-Setup.exe) |
+| **Windows Portable ZIP (Enhanced)** | Windows 10/11 x64 (Control + Host) | Extract and run; includes binaries, `usbmmidd_v2`, and release notes | [CrossDesk-v1.7.8-1-Windows-x64-Security.zip](https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-Windows-x64-Security.zip) |
 | **Android APK (Enhanced)** | Android 8.0+ arm64 (Control only) | Debug-signed APK; uninstall any official Play/Release build first if installed | [CrossDesk-v1.7.8-1-arm64-security.apk](https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-arm64-security.apk) |
 
 ---
