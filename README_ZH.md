@@ -14,6 +14,12 @@
 > - **密码隐私与不定长策略**：全模式连接密码默认掩码隐藏（点击眼睛图标切换）；IP 直连/局域网模式支持 **8–16 位随机密码生成**及 **6–32 位自定义密码**（桌面端与 Android 端同步）。
 > - **画质与平板体验优化**：提高默认起始码率（直连 10 Mbps / 中继 4 Mbps）；Android 端新增息屏/切后台自动断开、隐藏外接鼠标系统圆点指针及断开自动清空剪贴板。
 
+> [!WARNING]
+> **Windows 软件级防窥黑屏的已知系统边界与建议**
+> - 本分支采用用户态最高非内核级带位（`ZBID_ABOVELOCK_UX`）+ DXGI 原生采集，不依赖易导致画面降级卡顿的虚拟显示器拓扑切换。
+> - **系统级 Shell 浮层穿透**：Windows 11 的部分系统外壳进程（`TextInputHost.exe` / `ShellExperienceHost.exe`）运行在更高特权带位，因此**新版微软拼音候选框、`Win + 空格` 键盘布局切换面板、音量/亮度 OSD 及 `Ctrl+Alt+Del` 安全桌面**仍可能穿透黑屏浮于最上层。
+> - **推荐规避方式**：① 在微软拼音设置中开启「**使用以前版本的微软拼音输入法**」（或使用 Rime 等传统桌面候选框输入法）；② 远控期间使用 **`Shift`** 切换中英文，避免触发 `Win + 空格` 浮窗，或在系统语言设置中精简至只保留 1 个常用键盘布局；③ 极高保密场景建议配合 HDMI/DP 显卡欺骗器或直接关闭物理显示器电源。
+
 <div align="center">
 
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20iOS%20%7C%20Android%20%7C%20HarmonyOS-blue?style=flat)](#download)

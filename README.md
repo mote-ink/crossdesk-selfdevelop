@@ -14,6 +14,12 @@
 > - **Default Password Masking & Variable-Length LAN Passwords**: Passwords are hidden by default across all modes; LAN / IP-direct mode generates random **8–16 char** passwords and accepts **6–32 char** custom passwords (synced across desktop and Android).
 > - **Quality & Android Tablet UX**: Higher default starting bitrates (10 Mbps direct / 4 Mbps relay), auto-disconnect on screen-off or backgrounding, external mouse pointer hiding, and clipboard clearing on disconnect.
 
+> [!WARNING]
+> **Known Windows Privacy-Screen System Boundaries & Workarounds**
+> - This fork keeps native DXGI capture with a high-band user-mode overlay (`ZBID_ABOVELOCK_UX`), avoiding live virtual-display topology switching that degrades capture performance.
+> - **Protected Windows Shell Overlays**: On Windows 11, system shell processes (`TextInputHost.exe` / `ShellExperienceHost.exe`) render in higher privileged DWM bands, so **the modern Microsoft Pinyin candidate popup, the `Win + Space` keyboard layout switcher, volume/brightness OSDs, and `Ctrl+Alt+Del` Secure Desktop** can still appear above any user-mode black cover.
+> - **Recommended Workarounds**: (1) Enable **"Use previous version of Microsoft Pinyin"** (or use a traditional desktop IME such as Rime); (2) switch Chinese/English with **`Shift`** instead of `Win + Space`, or keep only one keyboard layout in Windows language settings; (3) for strict physical-level secrecy, pair with a dummy HDMI/DP plug or power off the physical monitor.
+
 <div align="center">
 
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20iOS%20%7C%20Android%20%7C%20HarmonyOS-blue?style=flat)](#download)
