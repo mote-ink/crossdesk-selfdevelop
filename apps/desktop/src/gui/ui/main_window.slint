@@ -652,6 +652,7 @@ export component MainWindow inherits Window {
     private property <string> id-connection-draft;
     private property <string> ip-connection-draft;
     private property <bool> lan-password-visible: false;
+    private property <bool> lan-address-visible: false;
     private property <bool> active-password-visible: root.lan-mode ? root.lan-password-visible : root.password-visible;
     private property <string> active-password: root.lan-mode ? root.lan-new-password : root.local-password;
     changed active-password => {
@@ -1659,6 +1660,7 @@ export component MainWindow inherits Window {
                     text-size: 12px; text-color: WorkbenchStyle.accent;
                     enabled: root.lan-mode && !root.lan-password-pending && root.lan-interfaces.length > 0;
                     clicked => {
+                        root.lan-address-visible = true;
                         if root.lan-port-dirty && !root.apply-lan-endpoint() { return; }
                         lan-ip-picker.open-menu();
                     }
@@ -1673,6 +1675,7 @@ export component MainWindow inherits Window {
                     enabled: root.lan-mode && !root.lan-password-pending && (root.lan-listen-all || root.lan-interfaces.length > 0);
                     clicked => {
                         // Moving from the editor to this action is still editing.
+                        root.lan-address-visible = true;
                         root.lan-apply-pending = false;
                         lan-port-editor.focus();
                         lan-port-editor.select-all();
@@ -1730,10 +1733,10 @@ export component MainWindow inherits Window {
                     }
                     copy-separator := SurfaceSeparator { x: copy-button.x - 2px; y: 10px; width: 1px; height: parent.height - 20px; vertical: true; outline-color: UiSurface.separator; }
                     lan-ip-picker := GroupFilter {
-                        visible: root.lan-mode;
+                        visible: root.lan-mode && (root.lan-address-visible || root.lan-port-editing);
                         x: 4px; y: 2px;
                         width: min(lan-ip-metrics.preferred-width * local-address-field.lan-font-scale + 16px,
-                            copy-separator.x - 16px - lan-port-metrics.preferred-width * local-address-field.lan-font-scale);
+                            copy-separator.x - 48px - lan-port-metrics.preferred-width * local-address-field.lan-font-scale);
                         height: parent.height - 4px;
                         embedded: true; text-size: 18px * local-address-field.lan-font-scale;
                         text-weight: 600; text-color: WorkbenchStyle.text;
@@ -1763,14 +1766,14 @@ export component MainWindow inherits Window {
                             }
                         }
                     }
-                    if root.lan-mode: Text {
+                    if root.lan-mode && (root.lan-address-visible || root.lan-port-editing): Text {
                         x: lan-ip-picker.x + lan-ip-picker.width - 4px; width: 6px; height: parent.height;
                         text: ":"; font-size: 18px * local-address-field.lan-font-scale;
                         font-weight: 600; color: WorkbenchStyle.text;
                         horizontal-alignment: center; vertical-alignment: center;
                     }
                     lan-port-field := FlatSurface {
-                        visible: root.lan-mode;
+                        visible: root.lan-mode && (root.lan-address-visible || root.lan-port-editing);
                         x: lan-ip-picker.x + lan-ip-picker.width + 2px; y: 2px;
                         width: lan-port-metrics.preferred-width * local-address-field.lan-font-scale + 4px;
                         height: parent.height - 4px;
@@ -1815,6 +1818,20 @@ export component MainWindow inherits Window {
                                 }
                             }
                         }
+                    }
+                    if root.lan-mode && !root.lan-address-visible && !root.lan-port-editing: Text {
+                        x: 12px; width: copy-separator.x - 48px; height: parent.height;
+                        text: root.lan-listener-address == "" ? "••••••••:•••••" : "•••.•••.•••.•••:•••••";
+                        font-size: 18px; font-weight: 600; letter-spacing: 1px;
+                        overflow: elide;
+                        color: WorkbenchStyle.text; vertical-alignment: center;
+                    }
+                    if root.lan-mode: WorkbenchButton {
+                        x: copy-separator.x - 32px; y: 6px;
+                        width: 28px; height: 28px; quiet: true;
+                        icon: root.lan-address-visible ? FontAwesomeIcons.eye : FontAwesomeIcons.eye-slash;
+                        tooltip: root.lan-address-visible ? GalleryStrings.texts[80] : GalleryStrings.texts[81];
+                        clicked => { root.lan-address-visible = !root.lan-address-visible; }
                     }
                     copy-button := CopyButton {
                         x: parent.width - self.width - 2px; y: 2px;
