@@ -130,7 +130,11 @@ std::string DecryptPassword(const nlohmann::json& record,
   Require(record.at("version") == 1 && record.at("algorithm") == "aes-256-gcm",
           "Invalid saved LAN password");
   const auto nonce = Unhex(record.at("nonce"), 12);
-  const auto data = Unhex(record.at("data"), 6);
+  const auto& data_hex = record.at("data").get_ref<const std::string&>();
+  Require(data_hex.size() >= 12 && data_hex.size() <= 64 &&
+              data_hex.size() % 2 == 0,
+          "Invalid saved LAN password");
+  const auto data = Unhex(data_hex, data_hex.size() / 2);
   auto tag = Unhex(record.at("tag"), 16);
   Secret plain{std::string(32, '\0')};
   std::unique_ptr<EVP_CIPHER_CTX, decltype(&EVP_CIPHER_CTX_free)> cipher(
@@ -156,9 +160,9 @@ std::string DecryptPassword(const nlohmann::json& record,
                   cipher.get(),
                   reinterpret_cast<unsigned char*>(plain.value.data()) + size,
                   &tail) == 1 &&
-              size + tail == 6,
+              size + tail >= 6 && size + tail <= 32,
           "Cannot read saved LAN password");
-  auto password = plain.value.substr(0, 6);
+  auto password = plain.value.substr(0, static_cast<size_t>(size + tail));
   Require(ValidPassword(password), "Invalid saved LAN password");
   return password;
 }
