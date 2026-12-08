@@ -1681,15 +1681,16 @@ export component MainWindow inherits Window {
                 WorkbenchButton {
                     visible: root.lan-mode;
                     x: parent.width - self.width - 16px;
-                    y: lan-switch-ip-action.y;
-                    width: max(48px, lan-guide-metrics.preferred-width + 16px); height: 22px;
-                    quiet: true; text: UiStrings.lan-guide-button;
-                    text-size: 12px;
-                    text-color: root.public-network-stealth-enabled ? #b42318 : WorkbenchStyle.accent;
+                    y: lan-switch-ip-action.y - 1px;
+                    width: max(76px, lan-guide-metrics.preferred-width + 18px); height: 24px;
+                    quiet: false;
+                    text: UiStrings.lan-guide-button;
+                    text-size: 11px;
+                    text-color: (root.public-network-stealth-enabled || root.lan-listener-address == "") ? #b42318 : WorkbenchStyle.accent;
                     clicked => { root.lan-guide-open = true; }
                     lan-guide-metrics := Text {
                         visible: false; accessible-role: none;
-                        text: UiStrings.lan-guide-button; font-size: 12px;
+                        text: UiStrings.lan-guide-button; font-size: 11px;
                     }
                 }
                 local-address-field := FlatSurface {
@@ -3882,7 +3883,7 @@ export component MainWindow inherits Window {
         DialogSurface {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            width: 430px;
+            width: 450px;
             height: lan-guide-msg.y + lan-guide-msg.height + 64px;
             border-radius: UiRadius.surface; outline-color: UiSurface.edge; background: #f8fafc;
             TouchArea { clicked => { focus-sink.focus(); } }
@@ -3891,8 +3892,37 @@ export component MainWindow inherits Window {
                 text: UiStrings.lan-guide-title;
                 color: WorkbenchStyle.text; font-size: 15px; font-weight: 600;
             }
-            lan-guide-msg := Text {
+            lan-diag-box := FlatSurface {
                 x: 20px; y: 48px; width: parent.width - 40px;
+                height: lan-diag-col.preferred-height + 16px;
+                background: #eef2f7; border-radius: UiRadius.control; outline-color: UiSurface.edge;
+                lan-diag-col := VerticalLayout {
+                    x: 12px; y: 8px; width: parent.width - 24px; spacing: 4px;
+                    Text {
+                        text: root.public-network-stealth-enabled
+                            ? "1. 公网隐身：已开启（已停用本地监听，需关闭才能被连接）"
+                            : "1. 公网隐身：已关闭（允许 IP 直连监听）";
+                        color: root.public-network-stealth-enabled ? #b42318 : #15803d;
+                        font-size: 12px; font-weight: 600; wrap: word-wrap;
+                    }
+                    Text {
+                        text: root.lan-listener-address != ""
+                            ? "2. 本地监听：已就绪（" + root.lan-listener-address + "）"
+                            : "2. 本地监听：未就绪（请先关闭公网隐身或检查端口占用）";
+                        color: root.lan-listener-address != "" ? #15803d : #b42318;
+                        font-size: 12px; font-weight: 600; wrap: word-wrap;
+                    }
+                    Text {
+                        text: root.lan-interfaces.length > 0
+                            ? "3. 本地网卡：检测到 " + root.lan-interfaces.length + " 个可用局域网接口"
+                            : "3. 本地网卡：未检测到可用局域网 IP";
+                        color: root.lan-interfaces.length > 0 ? #15803d : #b42318;
+                        font-size: 12px; font-weight: 600; wrap: word-wrap;
+                    }
+                }
+            }
+            lan-guide-msg := Text {
+                x: 20px; y: lan-diag-box.y + lan-diag-box.height + 12px; width: parent.width - 40px;
                 height: self.preferred-height;
                 text: UiStrings.lan-guide-message;
                 color: WorkbenchStyle.muted; font-size: 13px; wrap: word-wrap;
