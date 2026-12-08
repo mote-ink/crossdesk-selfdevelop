@@ -168,6 +168,11 @@ struct RemoteSession {
   bool remember_password_ = false;
   char remote_password_[33] = "";
   ConnectionAuthState connection_auth_;
+  bool session_env_prompted_ = false;
+  bool env_prompt_visible_ = false;
+  uint64_t connected_since_tick_ = 0;
+  std::string env_prompt_message_;
+  std::string env_banner_text_;
   // Reused across frames by the decode callback thread when a CPU NV12
   // native frame has to be materialized for a renderer that rejects it.
   std::vector<unsigned char> native_cpu_fallback_;

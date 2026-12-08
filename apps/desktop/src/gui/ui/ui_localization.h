@@ -174,6 +174,7 @@ inline int ApplyMainWindowStrings(
   strings.set_remote_security_mode(Text(localization::Literal("远端安全模式", language)));
   strings.set_public_network_stealth(Text(localization::Literal("公网隐身（禁止探测与接口暴露）", language)));
   strings.set_audio_anti_leak(Text(localization::Literal("音频防泄密（远控时静音本地扬声器）", language)));
+  strings.set_prompt_privacy_on_connect(Text(localization::Literal("打开远控时提示环境与隐私屏", language)));
   strings.set_security_subswitch_confirm_title(Text(localization::Literal("关闭远端安全模式？", language)));
   strings.set_security_subswitch_confirm_message(Text(localization::Literal("关闭该安全子项将同时关闭「远端安全模式」总开关，确认关闭吗？", language)));
   strings.set_file_save_path(

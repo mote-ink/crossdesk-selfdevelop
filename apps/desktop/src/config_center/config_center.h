@@ -86,6 +86,7 @@ class ConfigCenter {
   int SetRemoteSecurityMode(bool enabled);
   int SetPublicNetworkStealth(bool enabled);
   int SetAudioAntiLeak(bool enabled);
+  int SetPromptPrivacyOnConnect(bool enabled);
   int SetTrustedDevicesOnly(bool enabled);
   int SetSaveRemotePreviews(bool enabled);
   int SetPauseVideoWhenMinimized(bool enabled);
@@ -134,6 +135,7 @@ class ConfigCenter {
   bool IsRemoteSecurityMode() const;
   bool IsPublicNetworkStealthEnabled() const;
   bool IsAudioAntiLeakEnabled() const;
+  bool IsPromptPrivacyOnConnectEnabled() const;
   TURN_MODE GetEffectiveTurnMode() const;
   bool IsLanExposureAllowed() const;
   bool IsTrustedDevicesOnly() const;
@@ -191,6 +193,7 @@ class ConfigCenter {
   std::atomic<bool> remote_security_mode_{false};
   std::atomic<bool> public_network_stealth_{false};
   std::atomic<bool> audio_anti_leak_{false};
+  std::atomic<bool> prompt_privacy_on_connect_{true};
   std::atomic<bool> trusted_devices_only_{false};
   std::atomic<bool> save_remote_previews_{true};
   std::atomic<bool> pause_video_when_minimized_{true};

@@ -170,6 +170,7 @@ export global UiStrings {
     in-out property <string> remote-security-mode: "Remote security mode";
     in-out property <string> public-network-stealth: "Public network stealth";
     in-out property <string> audio-anti-leak: "Audio anti-leak (mute local speaker)";
+    in-out property <string> prompt-privacy-on-connect: "Prompt environment & privacy screen on connect";
     in-out property <string> security-subswitch-confirm-title: "Disable Remote Security Mode?";
     in-out property <string> security-subswitch-confirm-message: "Turning off this option will also disable Remote Security Mode. Continue?";
     in-out property <string> file-save-path: "File save path";
@@ -946,6 +947,7 @@ export component MainWindow inherits Window {
     in-out property <bool> remote-security-mode-enabled: false;
     in-out property <bool> public-network-stealth-enabled: false;
     in-out property <bool> audio-anti-leak-enabled: false;
+    in-out property <bool> prompt-privacy-on-connect-enabled: true;
     in-out property <bool> security-subswitch-confirm-open: false;
     in-out property <string> security-subswitch-target: "";
     in-out property <bool> trusted-devices-only: false;
@@ -3554,6 +3556,10 @@ export component MainWindow inherits Window {
                                         root.security-subswitch-confirm-open = true;
                                     }
                                 }
+                            }
+                            SettingsToggleRow {
+                                label: UiStrings.prompt-privacy-on-connect;
+                                checked <=> root.prompt-privacy-on-connect-enabled;
                             }
                             SettingsToggleRow { label: TrustStrings.only; checked <=> root.trusted-devices-only; }
                             SettingsRow {

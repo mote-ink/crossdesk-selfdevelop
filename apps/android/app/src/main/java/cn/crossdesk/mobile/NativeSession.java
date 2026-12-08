@@ -386,6 +386,13 @@ final class NativeSession implements AutoCloseable {
     }
     void lockPrivacy() { sendPrivacy(true); }
     void togglePrivacy() { sendPrivacy(false); }
+    String connectionPathLabel() {
+        if (direct) return L10n.tr("IP 直连");
+        RemoteNetworkStatistics.Snapshot snap =
+                networkStatistics.snapshot(RemoteNetworkStatistics.now());
+        String mode = snap != null ? snap.mode() : "—";
+        return "—".equals(mode) ? L10n.tr("加密直连") : mode;
+    }
     private void sendPrivacy(boolean lock) {
         if(closed||!connected)return;
         boolean enable=!privacyScreen.active();

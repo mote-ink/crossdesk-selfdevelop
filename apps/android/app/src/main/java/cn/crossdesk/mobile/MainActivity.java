@@ -111,6 +111,9 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     private String pendingConnectionMessage="";
     private AlertDialog remoteUpdateDialog;
     private AlertDialog privacyUnlockDialog;
+    private AlertDialog envPromptDialog;
+    private boolean sessionEnvPrompted;
+    private final Runnable envPromptTimeout = this::maybePromptConnectEnvironment;
     private RemoteVersionCheck remoteVersionCheck;
     private String host, connectedRemote="", hostPlatform="", remoteClipboard="", pendingPassword="", page="home";
     private int port,selectedDisplay;
@@ -625,6 +628,12 @@ public final class MainActivity extends Activity implements NativeSession.Listen
         video.videoBottomChanged = controls::videoBottomChanged;
         controls.attachMouseBar(safeArea,safeArea.indexOfChild(root),new VirtualMouseBar(ui,video.mouseInput));
         privacyChanged();
+        sessionEnvPrompted = false;
+        dismissEnvPromptDialog();
+        mainHandler.removeCallbacks(envPromptTimeout);
+        if (preferences.getBoolean("promptPrivacyOnConnect", true)) {
+            mainHandler.postDelayed(envPromptTimeout, 1800);
+        }
         video.remoteFocusChanged=()->{if(controls!=null)controls.resetKeyboardContext();};
         controls.requestApplyInsets();
         video.addOnLayoutChangeListener((view,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->{
@@ -635,6 +644,9 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     private void confirmDisconnect(){disconnectDialog=new AlertDialog.Builder(this).setTitle(L10n.tr("断开远程连接？")).setMessage(L10n.tr("断开后将返回首页")).setNegativeButton(L10n.tr("取消"),null).setPositiveButton(L10n.tr("断开连接"),(d,w)->end("")).show();}
     private void end(String reason){
         dismissPrivacyUnlockDialog();
+        dismissEnvPromptDialog();
+        mainHandler.removeCallbacks(envPromptTimeout);
+        sessionEnvPrompted = false;
         remoteOrientation.end();
         if(backgroundSession!=null){BackgroundSession retained=backgroundSession;backgroundSession=null;retained.detach(this);retained.finish(reason);}
         boolean closeWindow=isInPictureInPictureMode();
@@ -722,6 +734,8 @@ public final class MainActivity extends Activity implements NativeSession.Listen
         LinearLayout preview=row();preview.setPadding(dp(16),dp(10),dp(16),dp(10));preview.addView(text(L10n.tr("保存远程画面预览"),16,false),new LinearLayout.LayoutParams(0,-2,1));previewSwitch=new Switch(this);previewSwitch.setContentDescription(L10n.tr("保存远程画面预览"));preview.addView(previewSwitch);privacy.addView(preview);
         previewSwitch.setOnCheckedChangeListener((button,checked)->{if(updatingPreviewSwitch)return;if(checked){renderPreviews();confirmPreviewSaving();}else previews.setEnabled(false);});
         LinearLayout bgDisconnect=row();bgDisconnect.setPadding(dp(16),dp(10),dp(16),dp(10));bgDisconnect.addView(text(L10n.tr("熄屏或切后台时自动断开"),16,false),new LinearLayout.LayoutParams(0,-2,1));Switch bgDisconnectSwitch=new Switch(this);bgDisconnectSwitch.setChecked(preferences.getBoolean("disconnectOnBackground",true));bgDisconnectSwitch.setOnCheckedChangeListener((button,checked)->preferences.edit().putBoolean("disconnectOnBackground",checked).apply());bgDisconnect.addView(bgDisconnectSwitch);privacy.addView(bgDisconnect);
+        ui.divider(privacy);
+        LinearLayout envPrompt=row();envPrompt.setPadding(dp(16),dp(10),dp(16),dp(10));envPrompt.addView(text(L10n.tr("打开远控时提示环境与隐私屏"),16,false),new LinearLayout.LayoutParams(0,-2,1));Switch envPromptSwitch=new Switch(this);envPromptSwitch.setChecked(preferences.getBoolean("promptPrivacyOnConnect",true));envPromptSwitch.setOnCheckedChangeListener((button,checked)->preferences.edit().putBoolean("promptPrivacyOnConnect",checked).apply());envPrompt.addView(envPromptSwitch);privacy.addView(envPrompt);
         ui.divider(privacy);clearPreviewsButton=ui.action(L10n.tr("清除预览图"),RED,this::confirmClearPreviews);clearPreviewsButton.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);clearPreviewsButton.setTypeface(Typeface.DEFAULT);clearPreviewsButton.setPadding(dp(16),0,dp(16),0);privacy.addView(clearPreviewsButton,ui.size(-1,48));
         previewCleanupError=text("",12,false);previewCleanupError.setTextColor(RED);previewCleanupError.setPadding(dp(16),dp(8),dp(16),dp(12));privacy.addView(previewCleanupError);renderPreviews();
         ui.gap(content,28);LinearLayout about=section(content,"",MobileUi.SETTINGS_CARD_RADIUS);LinearLayout aboutLink=link(about,L10n.tr("关于"),L10n.tr("新版本"),this::about);aboutUpdateRow=aboutLink;
@@ -1096,8 +1110,56 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     private void dismissPrivacyUnlockDialog() {
         if (privacyUnlockDialog != null) { privacyUnlockDialog.dismiss(); privacyUnlockDialog = null; }
     }
+    private void dismissEnvPromptDialog() {
+        if (envPromptDialog != null) { envPromptDialog.dismiss(); envPromptDialog = null; }
+    }
+    private void maybePromptConnectEnvironment() {
+        if (sessionEnvPrompted || !ready || session == null || !foreground ||
+                pictureInPictureUi || isInPictureInPictureMode() || isFinishing() ||
+                !preferences.getBoolean("promptPrivacyOnConnect", true)) {
+            return;
+        }
+        sessionEnvPrompted = true;
+        mainHandler.removeCallbacks(envPromptTimeout);
+        String pathLabel = session.connectionPathLabel();
+        if (session.privacyScreen.active()) {
+            toast(L10n.tr("已连接（") + pathLabel + L10n.tr("）· 远端隐私屏已开启"));
+            return;
+        }
+        if (session.privacyScreen.received && session.privacyScreen.supported &&
+                session.privacyScreen.desktopAvailable && privacyUnlockDialog == null) {
+            boolean bgLock = preferences.getBoolean("disconnectOnBackground", true);
+            String msg = L10n.tr("当前连接：") + pathLabel + "\n"
+                    + L10n.tr("远端隐私屏：未开启（被控端桌面当前可见）") + "\n"
+                    + L10n.tr("熄屏/切后台断连：") + L10n.tr(bgLock ? "已开启" : "未开启") + "\n\n"
+                    + L10n.tr("是否立即开启远端隐私屏？");
+            envPromptDialog = new AlertDialog.Builder(this)
+                    .setTitle(L10n.tr("确认远控环境"))
+                    .setMessage(msg)
+                    .setNegativeButton(L10n.tr("暂不开启"), (d, w) -> dismissEnvPromptDialog())
+                    .setPositiveButton(L10n.tr("开启隐私屏"), (d, w) -> {
+                        if (session != null && !session.privacyScreen.active()) {
+                            session.togglePrivacy();
+                        }
+                        dismissEnvPromptDialog();
+                    })
+                    .create();
+            envPromptDialog.setOnDismissListener(d -> {
+                if (envPromptDialog == d) envPromptDialog = null;
+            });
+            envPromptDialog.show();
+        } else {
+            String suffix = !session.privacyScreen.desktopAvailable
+                    ? L10n.tr("）· 远端处于锁屏界面")
+                    : L10n.tr("）· 远端暂不支持隐私屏");
+            toast(L10n.tr("已连接（") + pathLabel + suffix);
+        }
+    }
     @Override public void privacyChanged() {
         if (controls != null && session != null) controls.privacyScreen(session.privacyScreen);
+        if (ready && session != null && session.privacyScreen.received) {
+            maybePromptConnectEnvironment();
+        }
         if (!ready || session == null || !session.privacyScreen.unlockNotice) {
             dismissPrivacyUnlockDialog(); return;
         }
@@ -1298,7 +1360,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     // onStart marks a new visit; focus/resume callbacks must not reopen a refused notice.
     @Override protected void onPause(){releaseKeys();if(controls!=null)controls.cancelMouseInput();if(video!=null)video.releaseMouse();super.onPause();}
     @Override protected void onStart(){super.onStart();foreground=true;restoreBackgroundSession();appUpdates.setEnabled(preferences.getBoolean("networkConsent",false));if(!preferences.getBoolean("networkConsent",false))consent(this::renderSignaling);ensureSignaling();showConnectionMessage();}
-    @Override protected void onStop(){dismissPrivacyUnlockDialog();if(controls!=null)controls.closeKeyboard();foreground=false;appUpdates.setEnabled(false);if(privacyDialog!=null)privacyDialog.dismiss();pageHost.finish();
+    @Override protected void onStop(){dismissPrivacyUnlockDialog();dismissEnvPromptDialog();mainHandler.removeCallbacks(envPromptTimeout);if(controls!=null)controls.closeKeyboard();foreground=false;appUpdates.setEnabled(false);if(privacyDialog!=null)privacyDialog.dismiss();pageHost.finish();
         if(connectionDialog!=null)connectionDialog.dismiss();
         // Closing native PiP is an explicit end, not a request for invisible
         // fallback. An unavailable/failed PiP can hand its live session off.
@@ -1316,7 +1378,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     @Override protected void onDestroy(){
         try{unregisterReceiver(screenOffReceiver);}catch(IllegalArgumentException ignored){}
         getSystemService(InputManager.class).unregisterInputDeviceListener(inputDevices);
-        getSystemService(android.net.ConnectivityManager.class).unregisterNetworkCallback(signalingNetwork);dismissPrivacyUnlockDialog();mainHandler.removeCallbacks(documentTimeout);documentSession=null;documentToSave=null;appUpdates.setEnabled(false);pageHost.finish();resetRemoteVersionCheck();cancelVideoSettingsTimeout();cancelDisplayResolutionTimeout();previews.removeListener(previewChanged);if(privacyDialog!=null)privacyDialog.dismiss();if(previewDialog!=null)previewDialog.dismiss();announcementInbox.close();if(disconnectDialog!=null)disconnectDialog.dismiss();if(passwordDialog!=null)passwordDialog.dismiss();if(progressDialog!=null)progressDialog.dismiss();
+        getSystemService(android.net.ConnectivityManager.class).unregisterNetworkCallback(signalingNetwork);dismissPrivacyUnlockDialog();dismissEnvPromptDialog();mainHandler.removeCallbacks(envPromptTimeout);mainHandler.removeCallbacks(documentTimeout);documentSession=null;documentToSave=null;appUpdates.setEnabled(false);pageHost.finish();resetRemoteVersionCheck();cancelVideoSettingsTimeout();cancelDisplayResolutionTimeout();previews.removeListener(previewChanged);if(privacyDialog!=null)privacyDialog.dismiss();if(previewDialog!=null)previewDialog.dismiss();announcementInbox.close();if(disconnectDialog!=null)disconnectDialog.dismiss();if(passwordDialog!=null)passwordDialog.dismiss();if(progressDialog!=null)progressDialog.dismiss();
         if(connectionDialog!=null)connectionDialog.dismiss();
         boolean retained=!isFinishing()&&backgroundSession!=null&&!backgroundSession.ended&&RemoteSessionService.current()==backgroundSession;
         if(backgroundSession!=null){

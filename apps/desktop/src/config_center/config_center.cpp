@@ -264,6 +264,8 @@ int ConfigCenter::Load(LoadMode mode) {
       ini_->GetBoolValue(section_, "public_network_stealth", false));
   audio_anti_leak_.store(
       ini_->GetBoolValue(section_, "audio_anti_leak", false));
+  prompt_privacy_on_connect_.store(
+      ini_->GetBoolValue(section_, "prompt_privacy_on_connect", true));
   trusted_devices_only_.store(
       ini_->GetValue(section_, "trusted_devices_only", nullptr) != nullptr &&
       ini_->GetBoolValue(section_, "trusted_devices_only", true));
@@ -409,6 +411,7 @@ int ConfigCenter::Save() {
   ini_->SetBoolValue(section_, "remote_security_mode", remote_security_mode_.load());
   ini_->SetBoolValue(section_, "public_network_stealth", public_network_stealth_.load());
   ini_->SetBoolValue(section_, "audio_anti_leak", audio_anti_leak_.load());
+  ini_->SetBoolValue(section_, "prompt_privacy_on_connect", prompt_privacy_on_connect_.load());
   ini_->SetBoolValue(section_, "trusted_devices_only", trusted_devices_only_.load());
   ini_->SetBoolValue(section_, "save_remote_previews",
                     save_remote_previews_.load());
@@ -849,6 +852,18 @@ int ConfigCenter::SetAudioAntiLeak(bool enabled) {
 
 bool ConfigCenter::IsAudioAntiLeakEnabled() const {
   return audio_anti_leak_.load();
+}
+
+int ConfigCenter::SetPromptPrivacyOnConnect(bool enabled) {
+  if (StoreValues({{"prompt_privacy_on_connect", enabled ? "true" : "false"}}) != 0)
+    return -1;
+  prompt_privacy_on_connect_.store(enabled);
+  LOG_INFO("Prompt privacy on connect: {}", enabled);
+  return 0;
+}
+
+bool ConfigCenter::IsPromptPrivacyOnConnectEnabled() const {
+  return prompt_privacy_on_connect_.load();
 }
 
 ConfigCenter::TURN_MODE ConfigCenter::GetEffectiveTurnMode() const {
