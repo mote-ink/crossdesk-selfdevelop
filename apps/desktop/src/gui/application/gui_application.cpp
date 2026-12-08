@@ -2886,7 +2886,8 @@ void GuiApplication::Tick() {
 #if _WIN32
   if (ui_) {
     ui_->session_end.Start();
-  if (!ui_->window_shortcut.Start([this](HWND target) {
+  static bool shortcut_warned = false;
+  if (ui_->window_shortcut.Start([this](HWND target) {
         if (!ui_ || exit_ || !target || target != GetForegroundWindow()) return false;
         for (auto& [_, view] : ui_->streams) {
           if (view.Visible() && target == view.window->window().win32_hwnd())
@@ -2894,6 +2895,9 @@ void GuiApplication::Tick() {
         }
         return false;
       })) {
+    shortcut_warned = false;
+  } else if (!shortcut_warned) {
+    shortcut_warned = true;
     LOG_WARN("Could not install the fullscreen shortcut for window keyboard input");
   }  // Retry a transient native-window creation failure.
     if (ui_->session_end.Ending()) exit_ = true;
