@@ -21,6 +21,12 @@ inline slint::SharedString Text(const std::string& value) {
   return slint::SharedString(value);
 }
 
+inline slint::SharedString TextOr(const char* zh, const char* en, int language) {
+  const auto& found = localization::Literal(zh, language);
+  if (!found.empty()) return slint::SharedString(found);
+  return slint::SharedString((language == 0 || language == 3) ? zh : en);
+}
+
 template <typename Component>
 void ApplyServerStrings(const Component& component, int language_index) {
   const int language = localization::detail::ClampLanguageIndex(language_index);
@@ -194,19 +200,19 @@ inline int ApplyMainWindowStrings(
   strings.set_mute_local_audio(Text(localization::mute_local_audio[language]));
   strings.set_privacy_on_connect(Text(localization::privacy_on_connect[language]));
   strings.set_lock_on_disconnect(Text(localization::lock_on_disconnect[language]));
-  strings.set_remote_security_mode(Text(localization::Literal("远端安全模式", language)));
-  strings.set_public_network_stealth(Text(localization::Literal("公网隐身（禁止探测与接口暴露）", language)));
-  strings.set_audio_anti_leak(Text(localization::Literal("音频防泄密（远控时静音本地扬声器）", language)));
-  strings.set_prompt_privacy_on_connect(Text(localization::Literal("打开远控时提示环境与隐私屏", language)));
-  strings.set_lan_stealth_confirm_title(Text(localization::Literal("当前已开启「公网隐身」", language)));
-  strings.set_lan_stealth_confirm_message(Text(localization::Literal("公网隐身会关闭本机 IP 直连监听与局域网广播，其他设备将无法通过 IP 连接本机。\n\n是否立即关闭公网隐身以启用 IP 直连？（若开启了远端安全模式，也会同步关闭总开关，其余保护项保持开启）", language)));
-  strings.set_lan_stealth_disable(Text(localization::Literal("关闭公网隐身", language)));
-  strings.set_lan_stealth_keep(Text(localization::Literal("保持隐身", language)));
-  strings.set_lan_guide_button(Text(localization::Literal("引导", language)));
-  strings.set_lan_guide_title(Text(localization::Literal("IP 直连引导与常见排查", language)));
-  strings.set_lan_guide_message(Text(localization::Literal("连接步骤：\n1. 确保双方在同一局域网或手机热点下，且被控端已关闭「公网隐身」。\n2. 控制端输入上方显示的 IP:端口 与下方 8–16 位直连密码。\n\n连不上请依次检查：\n• 被控端「公网隐身」是否已关闭（开启时会停用本地监听端口）。\n• 被控端 Windows 防火墙是否放行 CrossDesk 与对应端口。\n• 校园网/公共 Wi-Fi 是否开启了 AP 隔离（可改用手机热点或切回 ID 模式）。\n• 上方下拉框是否选对了当前局域网/热点 IPv4 地址（避开虚拟网卡）。", language)));
-  strings.set_security_subswitch_confirm_title(Text(localization::Literal("关闭远端安全模式？", language)));
-  strings.set_security_subswitch_confirm_message(Text(localization::Literal("关闭该安全子项将同时关闭「远端安全模式」总开关，确认关闭吗？", language)));
+  strings.set_remote_security_mode(TextOr("远端安全模式", "Remote security mode", language));
+  strings.set_public_network_stealth(TextOr("公网隐身（禁止探测与接口暴露）", "Public network stealth", language));
+  strings.set_audio_anti_leak(TextOr("音频防泄密（远控时静音本地扬声器）", "Audio anti-leak (mute local speaker)", language));
+  strings.set_prompt_privacy_on_connect(TextOr("打开远控时提示环境与隐私屏", "Prompt environment & privacy screen on connect", language));
+  strings.set_lan_stealth_confirm_title(TextOr("当前已开启「公网隐身」", "Public network stealth is enabled", language));
+  strings.set_lan_stealth_confirm_message(TextOr("公网隐身会关闭本机 IP 直连监听与局域网广播，其他设备将无法通过 IP 连接本机。\n\n是否立即关闭公网隐身以启用 IP 直连？（若开启了远端安全模式，也会同步关闭总开关，其余保护项保持开启）", "Public network stealth disables local IP direct listening and LAN discovery, so other devices cannot connect to this computer by IP.\n\nDisable public network stealth to enable IP direct listening? (Other protections stay enabled.)", language));
+  strings.set_lan_stealth_disable(TextOr("关闭公网隐身", "Disable stealth", language));
+  strings.set_lan_stealth_keep(TextOr("保持隐身", "Keep stealth", language));
+  strings.set_lan_guide_button(TextOr("引导", "Guide", language));
+  strings.set_lan_guide_title(TextOr("IP 直连引导与常见排查", "IP Direct Connection Guide & Troubleshooting", language));
+  strings.set_lan_guide_message(TextOr("连接步骤：\n1. 确保双方在同一局域网或手机热点下，且被控端已关闭「公网隐身」。\n2. 控制端输入上方显示的 IP:端口 与下方 8–16 位直连密码。\n\n连不上请依次检查：\n• 被控端「公网隐身」是否已关闭（开启时会停用本地监听端口）。\n• 被控端 Windows 防火墙是否放行 CrossDesk 与对应端口。\n• 校园网/公共 Wi-Fi 是否开启了 AP 隔离（可改用手机热点或切回 ID 模式）。\n• 上方下拉框是否选对了当前局域网/热点 IPv4 地址（避开虚拟网卡）。", "Connection steps:\n1. Ensure both devices are on the same LAN or mobile hotspot, and Public Network Stealth is OFF on the host.\n2. On the controller, enter the host's IP:port above and the 8-16 char password below.\n\nIf connection fails, check:\n- Host Public Network Stealth is OFF (otherwise local port is closed).\n- Windows Firewall allows CrossDesk and the selected port.\n- Campus/public Wi-Fi does not enable AP isolation (switch to hotspot or ID mode if blocked).\n- Select the active LAN/hotspot IPv4 address instead of a virtual adapter.", language));
+  strings.set_security_subswitch_confirm_title(TextOr("关闭远端安全模式？", "Disable Remote Security Mode?", language));
+  strings.set_security_subswitch_confirm_message(TextOr("关闭该安全子项将同时关闭「远端安全模式」总开关，确认关闭吗？", "Turning off this option will also disable Remote Security Mode. Continue?", language));
   strings.set_file_save_path(
       Text(localization::file_transfer_save_path[language]));
   strings.set_default_desktop(Text(localization::default_desktop[language]));

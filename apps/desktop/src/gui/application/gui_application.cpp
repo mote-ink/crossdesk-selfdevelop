@@ -4580,43 +4580,52 @@ void GuiApplication::SyncStreamWindow(StreamView& view) {
           (props->privacy_status_received_ ||
            now - props->connected_since_tick_ >= 1800)) {
         props->session_env_prompted_ = true;
-        const std::string path_label = localization::Literal(
-            props->lan_session_ ? "IP 直连"
-                                : (props->p2p_mode_ ? "P2P 加密直连"
-                                                    : "TURN 中继"),
-            language);
+        const auto lit_or = [language](const char* zh, const char* en) -> std::string {
+          const auto& found = localization::Literal(zh, language);
+          if (!found.empty()) return found;
+          return (language == 0 || language == 3) ? std::string(zh) : std::string(en);
+        };
+        const std::string path_label =
+            props->lan_session_
+                ? lit_or("IP 直连", "Direct IP")
+                : (props->p2p_mode_ ? lit_or("P2P 加密直连", "Encrypted P2P")
+                                    : lit_or("TURN 中继", "TURN Relay"));
         if (controls.active) {
           props->env_banner_text_ =
-              localization::Literal("已连接（", language) + path_label +
-              localization::Literal("）· 远端隐私屏已开启", language);
+              lit_or("已连接（", "Connected (") + path_label +
+              lit_or("）· 远端隐私屏已开启", ") · Remote privacy screen ON");
         } else if (props->privacy_desktop_available_ &&
                    props->privacy_status_received_ && status.supported) {
           props->env_prompt_message_ =
-              localization::Literal("当前连接：", language) + path_label +
+              lit_or("当前连接：", "Connection: ") + path_label +
               "\n" +
-              localization::Literal("远端隐私屏：未开启（被控端桌面当前可见）",
-                                    language) +
+              lit_or("远端隐私屏：未开启（被控端桌面当前可见）",
+                     "Remote privacy screen: OFF (host desktop is visible)") +
               "\n\n" +
-              localization::Literal("是否立即开启远端隐私屏？", language);
+              lit_or("是否立即开启远端隐私屏？", "Enable remote privacy screen now?");
           props->env_prompt_visible_ = true;
         } else {
           props->env_banner_text_ =
-              localization::Literal("已连接（", language) + path_label +
-              localization::Literal(props->privacy_desktop_available_
-                                        ? "）· 远端不支持隐私屏"
-                                        : "）· 远端处于锁屏界面",
-                                    language);
+              lit_or("已连接（", "Connected (") + path_label +
+              (props->privacy_desktop_available_
+                   ? lit_or("）· 远端不支持隐私屏", ") · Privacy screen unsupported")
+                   : lit_or("）· 远端处于锁屏界面", ") · Host is on lock screen"));
         }
       }
     }
     stream->set_env_prompt_visible(connected && props->env_prompt_visible_);
+    const auto lit_ui = [language](const char* zh, const char* en) -> std::string {
+      const auto& found = localization::Literal(zh, language);
+      if (!found.empty()) return found;
+      return (language == 0 || language == 3) ? std::string(zh) : std::string(en);
+    };
     stream->set_env_prompt_title(
-        UiText(localization::Literal("确认远控环境", language)));
+        UiText(lit_ui("确认远控环境", "Confirm Remote Environment")));
     stream->set_env_prompt_message(UiText(props->env_prompt_message_));
     stream->set_env_prompt_enable_label(
-        UiText(localization::Literal("开启隐私屏", language)));
+        UiText(lit_ui("开启隐私屏", "Enable Privacy")));
     stream->set_env_prompt_dismiss_label(
-        UiText(localization::Literal("暂不开启", language)));
+        UiText(lit_ui("暂不开启", "Not Now")));
     stream->set_env_banner(UiText(props->env_banner_text_));
   }
   int remote_cursor_shape =
