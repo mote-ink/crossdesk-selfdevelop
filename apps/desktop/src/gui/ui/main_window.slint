@@ -174,6 +174,13 @@ export global UiStrings {
     in-out property <string> prompt-privacy-on-connect: "Prompt environment & privacy screen on connect";
     in-out property <string> security-subswitch-confirm-title: "Disable Remote Security Mode?";
     in-out property <string> security-subswitch-confirm-message: "Turning off this option will also disable Remote Security Mode. Continue?";
+    in-out property <string> lan-stealth-confirm-title: "Public network stealth is enabled";
+    in-out property <string> lan-stealth-confirm-message: "Public network stealth disables local IP direct listening and LAN discovery, so other devices cannot connect to this computer by IP.\n\nDisable public network stealth to enable IP direct listening? (Other protections stay enabled.)";
+    in-out property <string> lan-stealth-disable: "Disable stealth";
+    in-out property <string> lan-stealth-keep: "Keep stealth";
+    in-out property <string> lan-guide-button: "Guide";
+    in-out property <string> lan-guide-title: "IP Direct Connection Guide & Troubleshooting";
+    in-out property <string> lan-guide-message: "Connection steps:\n1. Ensure both devices are on the same LAN or mobile hotspot, and Public Network Stealth is OFF on the host.\n2. On the controller, enter the host's IP:port above and the 8–16 char password below.\n\nIf connection fails, check:\n• Host Public Network Stealth is OFF (otherwise local port is closed).\n• Windows Firewall allows CrossDesk / the selected port.\n• Campus/public Wi-Fi does not enable AP client isolation (switch to a phone hotspot or ID mode if blocked).\n• Select the active LAN/hotspot IPv4 address instead of a virtual adapter.";
     in-out property <string> file-save-path: "File save path";
     in-out property <string> default-desktop: "Desktop";
     in-out property <string> server-host: "Server host";
@@ -660,6 +667,9 @@ export component MainWindow inherits Window {
         root.copy-feedback = CopyFeedback.idle;
         root.menu-open = false;
         focus-sink.focus();
+        if (lan && root.public-network-stealth-enabled) {
+            root.lan-stealth-confirm-open = true;
+        }
     }
     function select-connection-mode(lan: bool) {
         if root.id-connections-blocked || !root.ip-direct-enabled || root.connection-pending || root.lan-connecting || root.lan-mode == lan { return; }
@@ -963,6 +973,9 @@ export component MainWindow inherits Window {
     in-out property <bool> audio-anti-leak-enabled: false;
     in-out property <bool> prompt-privacy-on-connect-enabled: true;
     in-out property <bool> security-subswitch-confirm-open: false;
+    in-out property <bool> lan-stealth-confirm-open: false;
+    in-out property <bool> lan-guide-open: false;
+    callback disable-stealth-for-lan();
     in-out property <string> security-subswitch-target: "";
     in-out property <bool> trusted-devices-only: false;
     in-out property <bool> trusted-devices-open: false;
@@ -1663,6 +1676,20 @@ export component MainWindow inherits Window {
                         root.lan-apply-pending = false;
                         lan-port-editor.focus();
                         lan-port-editor.select-all();
+                    }
+                }
+                WorkbenchButton {
+                    visible: root.lan-mode;
+                    x: parent.width - self.width - 16px;
+                    y: lan-switch-ip-action.y;
+                    width: max(48px, lan-guide-metrics.preferred-width + 16px); height: 22px;
+                    quiet: true; text: UiStrings.lan-guide-button;
+                    text-size: 12px;
+                    text-color: root.public-network-stealth-enabled ? #b42318 : WorkbenchStyle.accent;
+                    clicked => { root.lan-guide-open = true; }
+                    lan-guide-metrics := Text {
+                        visible: false; accessible-role: none;
+                        text: UiStrings.lan-guide-button; font-size: 12px;
                     }
                 }
                 local-address-field := FlatSurface {
@@ -3806,6 +3833,82 @@ export component MainWindow inherits Window {
                     }
                     root.security-subswitch-confirm-open = false;
                 }
+            }
+        }
+    }
+
+    if root.lan-stealth-confirm-open: Rectangle {
+        background: #15223835;
+        z: 52;
+        TouchArea { clicked => { focus-sink.focus(); } }
+        DialogSurface {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 400px;
+            height: lan-stealth-msg.y + lan-stealth-msg.height + 68px;
+            border-radius: UiRadius.surface; outline-color: UiSurface.edge; background: #f8fafc;
+            TouchArea { clicked => { focus-sink.focus(); } }
+            Text {
+                x: 20px; y: 18px; width: parent.width - 40px; height: 24px;
+                text: UiStrings.lan-stealth-confirm-title;
+                color: WorkbenchStyle.text; font-size: 15px; font-weight: 600;
+            }
+            lan-stealth-msg := Text {
+                x: 20px; y: 48px; width: parent.width - 40px;
+                height: self.preferred-height;
+                text: UiStrings.lan-stealth-confirm-message;
+                color: WorkbenchStyle.muted; font-size: 13px; wrap: word-wrap;
+            }
+            SecondaryButton {
+                x: parent.width - 236px; y: parent.height - 48px; width: 100px; height: 32px;
+                text: UiStrings.lan-stealth-keep;
+                clicked => { root.lan-stealth-confirm-open = false; }
+            }
+            PrimaryButton {
+                x: parent.width - 124px; y: parent.height - 48px; width: 104px; height: 32px;
+                text: UiStrings.lan-stealth-disable;
+                clicked => {
+                    root.lan-stealth-confirm-open = false;
+                    root.disable-stealth-for-lan();
+                }
+            }
+        }
+    }
+
+    if root.lan-guide-open: Rectangle {
+        background: #15223835;
+        z: 52;
+        TouchArea { clicked => { root.lan-guide-open = false; } }
+        DialogSurface {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 430px;
+            height: lan-guide-msg.y + lan-guide-msg.height + 64px;
+            border-radius: UiRadius.surface; outline-color: UiSurface.edge; background: #f8fafc;
+            TouchArea { clicked => { focus-sink.focus(); } }
+            Text {
+                x: 20px; y: 18px; width: parent.width - 40px; height: 24px;
+                text: UiStrings.lan-guide-title;
+                color: WorkbenchStyle.text; font-size: 15px; font-weight: 600;
+            }
+            lan-guide-msg := Text {
+                x: 20px; y: 48px; width: parent.width - 40px;
+                height: self.preferred-height;
+                text: UiStrings.lan-guide-message;
+                color: WorkbenchStyle.muted; font-size: 13px; wrap: word-wrap;
+            }
+            if root.public-network-stealth-enabled: PrimaryButton {
+                x: 20px; y: parent.height - 48px; width: 128px; height: 32px;
+                text: UiStrings.lan-stealth-disable;
+                clicked => {
+                    root.lan-guide-open = false;
+                    root.disable-stealth-for-lan();
+                }
+            }
+            SecondaryButton {
+                x: parent.width - 112px; y: parent.height - 48px; width: 92px; height: 32px;
+                text: UiStrings.ok;
+                clicked => { root.lan-guide-open = false; }
             }
         }
     }

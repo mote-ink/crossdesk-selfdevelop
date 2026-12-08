@@ -198,6 +198,13 @@ inline int ApplyMainWindowStrings(
   strings.set_public_network_stealth(Text(localization::Literal("公网隐身（禁止探测与接口暴露）", language)));
   strings.set_audio_anti_leak(Text(localization::Literal("音频防泄密（远控时静音本地扬声器）", language)));
   strings.set_prompt_privacy_on_connect(Text(localization::Literal("打开远控时提示环境与隐私屏", language)));
+  strings.set_lan_stealth_confirm_title(Text(localization::Literal("当前已开启「公网隐身」", language)));
+  strings.set_lan_stealth_confirm_message(Text(localization::Literal("公网隐身会关闭本机 IP 直连监听与局域网广播，其他设备将无法通过 IP 连接本机。\n\n是否立即关闭公网隐身以启用 IP 直连？（若开启了远端安全模式，也会同步关闭总开关，其余保护项保持开启）", language)));
+  strings.set_lan_stealth_disable(Text(localization::Literal("关闭公网隐身", language)));
+  strings.set_lan_stealth_keep(Text(localization::Literal("保持隐身", language)));
+  strings.set_lan_guide_button(Text(localization::Literal("引导", language)));
+  strings.set_lan_guide_title(Text(localization::Literal("IP 直连引导与常见排查", language)));
+  strings.set_lan_guide_message(Text(localization::Literal("连接步骤：\n1. 确保双方在同一局域网或手机热点下，且被控端已关闭「公网隐身」。\n2. 控制端输入上方显示的 IP:端口 与下方 8–16 位直连密码。\n\n连不上请依次检查：\n• 被控端「公网隐身」是否已关闭（开启时会停用本地监听端口）。\n• 被控端 Windows 防火墙是否放行 CrossDesk 与对应端口。\n• 校园网/公共 Wi-Fi 是否开启了 AP 隔离（可改用手机热点或切回 ID 模式）。\n• 上方下拉框是否选对了当前局域网/热点 IPv4 地址（避开虚拟网卡）。", language)));
   strings.set_security_subswitch_confirm_title(Text(localization::Literal("关闭远端安全模式？", language)));
   strings.set_security_subswitch_confirm_message(Text(localization::Literal("关闭该安全子项将同时关闭「远端安全模式」总开关，确认关闭吗？", language)));
   strings.set_file_save_path(

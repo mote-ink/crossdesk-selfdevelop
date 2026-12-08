@@ -2114,6 +2114,16 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
     show_password_ = !show_password_;
     main->set_password_visible(show_password_);
   });
+  main->on_disable_stealth_for_lan([this, main] {
+    if (config_center_->IsRemoteSecurityMode()) {
+      config_center_->SetRemoteSecurityMode(false);
+      main->set_remote_security_mode_enabled(false);
+    }
+    if (config_center_->SetPublicNetworkStealth(false) == 0) {
+      main->set_public_network_stealth_enabled(false);
+      ApplyLanSettings();
+    }
+  });
   main->on_reset_password([this, main](slint::SharedString value) {
     const std::string password(value);
     if (!main->get_lan_mode()) return RequestPasswordChange(password);
