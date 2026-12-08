@@ -1,5 +1,5 @@
 function setup_targets()
-    local crossdesk_version = get_config("CROSSDESK_VERSION") or "0.0.0"
+    local crossdesk_version = get_config("CROSSDESK_VERSION") or "1.7.8-1-20261201"
     local version_define = "CROSSDESK_VERSION=\"" .. crossdesk_version .. "\""
     local windows_resource_defines = {
         "CROSSDESK_VERSION_STRING=\"" .. crossdesk_version .. "\""
@@ -476,6 +476,7 @@ function setup_targets()
             add_files("apps/desktop/src/platform/windows/speaker_capturer/*.cpp")
             add_includedirs("apps/desktop/src/platform/windows/speaker_capturer")
         elseif is_os("macosx") then
+            add_packages("libsdl3")
             add_files("apps/desktop/src/platform/macos/speaker_capturer/*.cpp")
             add_files("apps/desktop/src/platform/macos/speaker_capturer/*.mm",
                 {mxxflags = "-fobjc-arc"})
@@ -793,7 +794,9 @@ function setup_targets()
             add_links("GL")
             add_syslinks("fribidi", {public = true})
             add_deps("headless_console")
-            add_files("apps/desktop/src/platform/linux/gui/tray/linux_tray.cpp",
+            remove_files("apps/desktop/src/gui/features/devices/virtual_microphone.cpp")
+            add_files("apps/desktop/src/platform/linux/virtual_microphone/crossdesk_microphone.cpp",
+                "apps/desktop/src/platform/linux/gui/tray/linux_tray.cpp",
                 "apps/desktop/src/platform/linux/gui/wayland_activation.cpp",
                 "apps/desktop/src/platform/linux/gui/cuda_graphics.cpp",
                 "apps/desktop/src/platform/common/gui/opengl_video_renderer.cpp",

@@ -80,11 +80,13 @@ void GuiRuntime::SyncPrivacyScreenSettings() {
   const bool security_mode = config_center_->IsRemoteSecurityMode();
   const bool allow_local_unlock =
       security_mode ? false : config_center_->IsPrivacyLocalUnlockAllowed();
+  const auto mode = config_center_->GetPrivacyScreenMode();
+  const bool display_off = mode == PrivacyScreenMode::display_off;
   const bool black_screen =
-      security_mode ? true : config_center_->IsPrivacyBlackScreen();
+      security_mode ? !display_off : (mode == PrivacyScreenMode::black);
   privacy_.SetText({localization::privacy_screen_unlock_hint[language],
                     localization::privacy_screen_locked_hint[language],
-                    allow_local_unlock, black_screen});
+                    allow_local_unlock, black_screen, display_off});
 }
 
 void GuiRuntime::HandlePrivacy() {

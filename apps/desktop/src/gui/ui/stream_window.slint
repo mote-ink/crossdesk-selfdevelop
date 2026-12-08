@@ -2202,7 +2202,7 @@ export component StreamWindow inherits Window {
                 }
             }
             remote-update-banner := DialogSurface {
-                visible: root.remote-update-visible && !root.privacy-unlock-visible;
+                visible: root.remote-update-visible && !root.privacy-unlock-visible && !root.env-prompt-visible;
                 x: (parent.width - self.width) / 2;
                 y: min(max(64px, parent.height * 0.18), max(16px, parent.height - self.height - 16px));
                 width: min(400px, parent.width - 48px);
