@@ -27,6 +27,7 @@
 #include "service_lifetime.h"
 #include "shutdown_order.h"
 #include "unattended_config.h"
+#include "unattended_power.h"
 #include "shared_identity.h"
 #endif
 
@@ -114,6 +115,7 @@ bool IsServiceCliCommand(const char* arg) {
          std::strcmp(arg, "--unattended-disable") == 0 ||
          std::strcmp(arg, "--unattended-status") == 0 ||
          std::strcmp(arg, "--purge-unattended-profile") == 0 ||
+         std::strcmp(arg, "--purge-local-data") == 0 ||
          std::strcmp(arg, "--service-uninstall") == 0 ||
          std::strcmp(arg, "--service-start") == 0 ||
          std::strcmp(arg, "--service-stop") == 0 ||
@@ -124,16 +126,17 @@ bool IsServiceCliCommand(const char* arg) {
 }
 
 void TryStartManagedWindowsService() {
-  std::filesystem::path service_path = GetSiblingServiceExecutablePath();
-  if (service_path.empty() || !std::filesystem::exists(service_path)) {
+  const auto service_path = GetSiblingServiceExecutablePath();
+  const auto registration =
+      crossdesk::QueryCrossDeskServiceRegistration(service_path.wstring());
+  if (registration != crossdesk::ServiceRegistrationState::current) {
+    // The optional portable service can be repaired from its existing prompt.
+    // Never start a host belonging to a different copy on ordinary launch.
     return;
   }
 
-  if (!crossdesk::IsCrossDeskServiceInstalled()) {
-    return;
-  }
-
-  if (crossdesk::IsUnattendedEnabled() && !crossdesk::IsSharedIdentityServiceConfigured()) {
+  if (crossdesk::SupportsServiceAutostart() && crossdesk::IsUnattendedEnabled() &&
+      !crossdesk::IsSharedIdentityServiceConfigured()) {
     if (!crossdesk::RepairCrossDeskService(service_path.wstring()))
       crossdesk::get_logger()->warn("Could not prepare the service for shared-identity migration");
     return;
@@ -189,7 +192,7 @@ int HandleServiceCliCommand(const std::string& command) {
     return success ? 0 : 1;
   }
 
-  if (command == "--purge-unattended-profile") {
+  if (command == "--purge-unattended-profile" || command == "--purge-local-data") {
     crossdesk::platform::SingleInstanceGuard gui;
     std::string error;
     if (gui.TryAcquire(crossdesk::platform::InstanceRole::kClient, error) !=
@@ -200,10 +203,11 @@ int HandleServiceCliCommand(const std::string& command) {
       std::cerr << "Close CrossDesk and remove its service before deleting the machine profile.\n";
       return 1;
     }
-    const auto result = crossdesk::unattended_detail::RemovePrivateDirectory(
-        crossdesk::UnattendedDataPath());
-    if (result) std::cerr << "Could not delete the machine profile (Win32 " << result << ").\n";
-    return result == ERROR_SUCCESS ? 0 : 1;
+    const auto result = command == "--purge-local-data"
+        ? crossdesk::RemoveUninstallData()
+        : crossdesk::unattended_detail::RemovePrivateDirectory(crossdesk::UnattendedDataPath());
+    if (result) std::cerr << "Could not delete CrossDesk data (Win32 " << result << ").\n";
+    return static_cast<int>(result);
   }
 
   if (command == "--service-uninstall") {
@@ -456,12 +460,9 @@ int main(int argc, char* argv[]) {
       return 1;
     }
     crossdesk::InitLogger(log_directory.string());
+    crossdesk::UnattendedPower power(wide_name);
     crossdesk::Render render;
-    // Older registered services do not provide a progress event.
-    HANDLE heartbeat = OpenEventW(EVENT_MODIFY_STATE, FALSE,
-                                  (wide_name + L".heartbeat").c_str());
-    const int result = render.RunUnattended(stop, heartbeat);
-    if (heartbeat) CloseHandle(heartbeat);
+    const int result = render.RunUnattended(stop, power);
     CloseHandle(stop);
     return result;
   }
@@ -471,9 +472,10 @@ int main(int argc, char* argv[]) {
     crossdesk::PathManager paths("CrossDesk");
     crossdesk::InitLogger(paths.GetLogPath().string(),
                           "crossdesk-autostart-cli");
+    std::string migration_error;
     const bool success =
         std::strcmp(argv[1], "--autostart-migrate") == 0
-            ? crossdesk::MigrateServiceAutostart(false)
+            ? crossdesk::MigrateServiceAutostart(false, migration_error)
             : crossdesk::platform::RemoveInstalledAutostart("CrossDesk");
     return success ? 0 : 1;
   }
@@ -490,8 +492,11 @@ int main(int argc, char* argv[]) {
     if (!unattended_change &&
         AcquireInstance(cli_instance, crossdesk::platform::InstanceRole::kServiceCli) !=
             crossdesk::platform::InstanceResult::kAcquired) return 1;
-    crossdesk::PathManager paths("CrossDesk");
-    crossdesk::InitLogger(paths.GetLogPath().string(), "crossdesk-service-cli");
+    // The uninstaller removes the log directory, so never open a sink in it.
+    if (std::strcmp(argv[1], "--purge-local-data") != 0) {
+      crossdesk::PathManager paths("CrossDesk");
+      crossdesk::InitLogger(paths.GetLogPath().string(), "crossdesk-service-cli");
+    }
     return HandleServiceCliCommand(argv[1]);
   }
 #endif

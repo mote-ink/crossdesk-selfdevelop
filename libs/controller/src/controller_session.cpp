@@ -91,7 +91,9 @@ MiniRtcParams ControllerSession::Parameters() {
                 options_.log_directory.c_str());
   p.signal_server_port = options_.port;
   p.hardware_acceleration = options_.hardware_acceleration;
+#if !defined(__OHOS__)
   p.native_video_output = true;
+#endif
   p.av1_encoding = false;
   p.turn_mode = MiniRtcTurnAutoUdpTcp;
   p.enable_srtp = true;
@@ -208,13 +210,14 @@ void ControllerSession::Tick() {
       }
       // The initial signaling transport can recover before a remote join is
       // sent. Keep its backoff worker alive within the original deadline.
-      if (e.code == MiniRtcSignalReconnecting && state_ == "registering") {
+      const bool server_restart = e.code == MiniRtcSignalServerRestarting;
+      if ((e.code == MiniRtcSignalReconnecting || server_restart) && state_ == "registering") {
         WriteControllerDiagnostic("Initial signaling retry within connection deadline");
         continue;
       }
       if (e.code == MiniRtcSignalClosed || e.code == MiniRtcSignalServerClosed ||
-          e.code == MiniRtcSignalReconnecting) {
-        Fail("signaling_disconnected");
+          e.code == MiniRtcSignalReconnecting || server_restart) {
+        Fail(server_restart ? "server_restarting" : "signaling_disconnected");
         break;
       }
       if (e.code != MiniRtcSignalConnected)
@@ -280,7 +283,7 @@ void ControllerSession::Tick() {
       if (!j.is_object())
         continue;
       if (j.value("type", json{}) == "file_browser") {
-        if (files_) files_->Message(std::move(j));
+        if (files_) files_->Message(std::move(j), host_platform_);
         continue;
       }
       if (j.value("type", json{}) == "automation_result" &&
