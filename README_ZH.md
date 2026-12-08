@@ -105,15 +105,15 @@ CrossDesk 让你从电脑、浏览器、手机或终端（桌面 CLI）连接远
 > 请认准以下 **`mote-ink/crossdesk-selfdevelop`** 专属下载入口（包含远程安全模式、防窥屏 Fail-Closed、WASAPI 防漏音、断连自动锁屏、默认隐藏密码、IP 直连不定长密码及平板体验优化）。**不要误点下方原厂链接。**
 
 <p>
-  <a href="https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-Windows-x64-Setup.exe">
+  <a href="https://github.com/mote-ink/crossdesk-selfdevelop/releases/latest/download/CrossDesk-v1.7.8-1-Windows-x64-Setup.exe">
     <img src="https://img.shields.io/badge/Windows%20x64-%E4%B8%8B%E8%BD%BD%E5%AE%89%E8%A3%85%E7%A8%8B%E5%BA%8F%20(.exe)-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="下载 Windows x64 安装程序" />
   </a>
   &nbsp;
-  <a href="https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-Windows-x64-Security.zip">
+  <a href="https://github.com/mote-ink/crossdesk-selfdevelop/releases/latest/download/CrossDesk-v1.7.8-1-Windows-x64-Security.zip">
     <img src="https://img.shields.io/badge/Windows%20x64-%E4%B8%8B%E8%BD%BD%E5%85%8D%E5%AE%89%E8%A3%85%E7%89%88%20(.zip)-0099BC?style=for-the-badge&logo=windows&logoColor=white" alt="下载 Windows x64 免安装版" />
   </a>
   &nbsp;
-  <a href="https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-arm64-security.apk">
+  <a href="https://github.com/mote-ink/crossdesk-selfdevelop/releases/latest/download/CrossDesk-v1.7.8-1-arm64-security.apk">
     <img src="https://img.shields.io/badge/Android%20arm64-%E4%B8%8B%E8%BD%BD%E5%AE%89%E8%A3%85%E5%8C%85%20(.apk)-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="下载 Android arm64 APK" />
   </a>
   &nbsp;
@@ -124,9 +124,9 @@ CrossDesk 让你从电脑、浏览器、手机或终端（桌面 CLI）连接远
 
 | 本分支专属版本 | 适用设备 | 说明 | 直链下载 |
 | --- | --- | --- | --- |
-| **Windows 安装程序（增强版）** | Windows 10/11 x64（控制 + 被控） | 一键安装向导，内置系统服务、防窥遮罩与 `usbmmidd_v2` 驱动（推荐） | [CrossDesk-v1.7.8-1-Windows-x64-Setup.exe](https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-Windows-x64-Setup.exe) |
-| **Windows 免安装绿色版（增强版）** | Windows 10/11 x64（控制 + 被控） | 解压即用，包含完整桌面端运行文件、`usbmmidd_v2` 与更新说明 | [CrossDesk-v1.7.8-1-Windows-x64-Security.zip](https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-Windows-x64-Security.zip) |
-| **Android 安装包（增强版）** | Android 8.0+ arm64（仅控制） | 调试签名 APK，若设备已装原厂正式版请先卸载后安装 | [CrossDesk-v1.7.8-1-arm64-security.apk](https://github.com/mote-ink/crossdesk-selfdevelop/releases/download/v1.7.8-1-security/CrossDesk-v1.7.8-1-arm64-security.apk) |
+| **Windows 安装程序（增强版）** | Windows 10/11 x64（控制 + 被控） | 一键安装向导，内置系统服务、防窥遮罩与 `usbmmidd_v2` 驱动（推荐） | [CrossDesk-v1.7.8-1-Windows-x64-Setup.exe](https://github.com/mote-ink/crossdesk-selfdevelop/releases/latest/download/CrossDesk-v1.7.8-1-Windows-x64-Setup.exe) |
+| **Windows 免安装绿色版（增强版）** | Windows 10/11 x64（控制 + 被控） | 解压即用，包含完整桌面端运行文件、`usbmmidd_v2` 与更新说明 | [CrossDesk-v1.7.8-1-Windows-x64-Security.zip](https://github.com/mote-ink/crossdesk-selfdevelop/releases/latest/download/CrossDesk-v1.7.8-1-Windows-x64-Security.zip) |
+| **Android 安装包（增强版）** | Android 8.0+ arm64（仅控制） | 调试签名 APK，若设备已装原厂正式版请先卸载后安装 | [CrossDesk-v1.7.8-1-arm64-security.apk](https://github.com/mote-ink/crossdesk-selfdevelop/releases/latest/download/CrossDesk-v1.7.8-1-arm64-security.apk) |
 
 ---
 
