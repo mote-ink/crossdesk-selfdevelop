@@ -697,7 +697,6 @@ public final class MainActivity extends Activity implements NativeSession.Listen
         dismissEnvPromptDialog();
         mainHandler.removeCallbacks(envPromptTimeout);
         sessionEnvPrompted = false;
-        remoteOrientation.end();
         if(backgroundSession!=null){BackgroundSession retained=backgroundSession;backgroundSession=null;retained.detach(this);retained.finish(reason);}
         boolean closeWindow=isInPictureInPictureMode();
         pictureInPicture.disconnect();updatePictureInPicture();

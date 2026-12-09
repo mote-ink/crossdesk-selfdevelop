@@ -54,6 +54,6 @@ def cursorResources = layout.buildDirectory.dir('generated/cursors/res')
 tasks.register('generateCursorResources', Exec) {
     inputs.file(cursorGenerator)
     outputs.dir(cursorResources)
-    commandLine 'python3', cursorGenerator, 'android', cursorResources.get().asFile
+    commandLine pythonCmd, cursorGenerator, 'android', cursorResources.get().asFile
 }
 tasks.named('preBuild').configure { dependsOn 'generateCursorResources' }
