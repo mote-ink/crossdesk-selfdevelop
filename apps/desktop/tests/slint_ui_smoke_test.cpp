@@ -783,8 +783,8 @@ bool VerifyWorkbenchActions() {
   window->set_connection_password("654321");
   window->set_connection_password_required(true);
   window->set_connection_dialog_open(true);
-  click(width / 2 + 62, 312);
-  click(width / 2 - 62, 312);
+  click(width / 2 + 62, 332);
+  click(width / 2 - 62, 332);
   if (!password_submitted || !cancelled) return false;
   window->set_connection_dialog_open(false);
 

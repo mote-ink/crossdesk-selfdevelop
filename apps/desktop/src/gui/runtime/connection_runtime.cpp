@@ -282,7 +282,7 @@ void GuiRuntime::HandleServerControllerDisconnected(
         !(managed_host_frontend_ && remote_id.rfind("lan/", 0) != 0));
     remote_input_.Disconnect(remote_id);
     devices_.OnControllerConnectionsChanged();
-    connection_host_names_.erase(remote_id);
+    controller_hosts_.erase(remote_id);
     controller_history_.erase(remote_id);
     codec_status_controllers_.erase(remote_id);
     privacy_sessions_.Disconnected(remote_id);
@@ -825,6 +825,7 @@ int GuiRuntime::ConnectTo(const std::string& remote_id, const char* password,
         !stale->connection_established_) {
       const auto status = stale->connection_status_.load();
       if (status == MiniRtcConnectionStatus::MiniRtcConnectionDisconnected ||
+          status == MiniRtcConnectionProxyRelayUnavailable ||
           status == MiniRtcConnectionStatus::MiniRtcConnectionFailed ||
           status == MiniRtcConnectionStatus::MiniRtcConnectionClosed) {
         // The recreated session starts with an empty password; callers that
@@ -873,9 +874,7 @@ int GuiRuntime::ConnectTo(const std::string& remote_id, const char* password,
         props->params_.on_receive_video_frame = PeerEventHandler::OnReceiveVideoBuffer;
         props->peer_events_ = std::make_shared<PeerEventHandler>(*this);
         props->params_.user_data = props->peer_events_.get();
-        props->peer_ = MiniRtcCreatePeerWithSignalingProxy(
-            &props->params_, dll_log_path_.c_str(), preferred_video_codec_,
-            config_center_->GetSignalingProxy().c_str());
+        props->peer_ = config_center_->CreateIdPeer(&props->params_, dll_log_path_.c_str(), preferred_video_codec_);
 
         props->connection_status_.store(MiniRtcConnectionStatus::MiniRtcConnectionConnecting);
         if (!background) show_connection_status_window_ = true;
@@ -885,6 +884,7 @@ int GuiRuntime::ConnectTo(const std::string& remote_id, const char* password,
           return -1;
         }
 
+        MiniRtcSetDiagnosticDirectory(props->peer_, DiagnosticDirectory().c_str());
         MiniRtcAddAudioStreamWithContentType(
             props->peer_, props->audio_label_.c_str(),
             MiniRtcAudioContentType::SystemAudio);
