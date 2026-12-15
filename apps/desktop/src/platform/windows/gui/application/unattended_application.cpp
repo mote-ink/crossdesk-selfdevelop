@@ -1,8 +1,10 @@
+#include "device_registration.h"
 #include "application/gui_application.h"
 
 #include <Windows.h>
 #include <SDL3/SDL.h>
 
+#include "filesystem_utf8.h"
 #include "rd_log.h"
 #include "unattended_config.h"
 #include "unattended_power.h"
@@ -28,18 +30,18 @@ int GuiApplication::RunUnattended(void* stop_event, UnattendedPower& power) {
     LOG_ERROR("Cannot acquire the unattended host identity: {}", identity_error);
     return 1;
   }
-  cache_path_ = shared_identity_->CachePath().string();
+  cache_path_ = PathToUtf8(shared_identity_->CachePath());
   const auto log_directory = UnattendedLogPath();
   if (log_directory.empty()) return 1;
-  exec_log_path_ = log_directory.string();
-  dll_log_path_ = exec_log_path_;
+  exec_log_path_ = log_directory;
+  dll_log_path_ = PathToUtf8(exec_log_path_);
   InitializeLogger();
   LOG_INFO("Unattended host initialized in session {}", session);
   // Reconnect starts WGC on this main thread, whereas the first unlock can
   // start it on the capture recovery thread. Both need their own WinRT scope.
   ScopedWinRtApartment apartment;
   if (!apartment.ready()) return 1;
-  config_center_ = std::make_unique<ConfigCenter>(cache_path_ + "/config.ini");
+  config_center_ = std::make_unique<ConfigCenter>(shared_identity_->CachePath() / "config.ini");
   InitializeTrustedDevices(shared_identity_->TrustedDevicesPath());
   if (config_center_->SetPrivacyScreen(false) != 0 ||
       config_center_->SetSaveRemotePreviews(false) != 0)
@@ -63,6 +65,7 @@ int GuiApplication::RunUnattended(void* stop_event, UnattendedPower& power) {
     HandleSessionCleanup();
     HandlePasswordChangeResult();
     HandleCredentialRecovery();
+    TickServerSwitch();
     TickLocalHost();
     const auto now = GetTickCount64();
     if (now >= next_lan_check) {
@@ -72,7 +75,8 @@ int GuiApplication::RunUnattended(void* stop_event, UnattendedPower& power) {
         lan_stopping_ = true;
         lan_->Stop();
       } else if (enabled && !lan_stopping_) {
-        const bool accept = !local_gui_ready_ && !SharedHostIdentity::GuiPresent();
+        const bool accept = !local_gui_ready_ && !SharedHostIdentity::GuiPresent() &&
+                            !UpdateMaintenanceActive();
         try {
           if (accept && !lan_ && std::filesystem::exists(LanDirectory() / "identity.json"))
             InitializeLan();
@@ -83,14 +87,17 @@ int GuiApplication::RunUnattended(void* stop_event, UnattendedPower& power) {
       }
     }
     TickLan();
-    if (IdConnectionsAllowed() && !peer_ && now >= next_peer_attempt) {
+    if (IdConnectionsAllowed() && !HasRegistration() && now >= next_peer_attempt) {
       next_peer_attempt = now + 3000;
       if (CreateConnectionPeer() != 0) CloseConnectionPeer();
     }
-    if (power.ConsumeResume() && peer_ && IdConnectionsAllowed() &&
-        !peer_events_->Login().IdentityRejected()) {
-      signal_retry_at_ = {};
-      MiniRtcResumeSignal(peer_);
+    if (power.ConsumeResume()) {
+      devices_.OnSystemResume();
+      if (HasRegistration() && IdConnectionsAllowed() &&
+          !peer_events_->Login().IdentityRejected()) {
+        signal_retry_at_ = {};
+        registration_.load()->Resume();
+      }
     }
     TickSignalReconnect();
     TickControllerTrust();

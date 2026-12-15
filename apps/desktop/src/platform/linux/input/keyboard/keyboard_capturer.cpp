@@ -21,6 +21,7 @@
 #include "linux_evdev_keycode.h"
 #include "platform.h"
 #include "rd_log.h"
+#include "unicode_key_packet.h"
 #include "windows_key_metadata.h"
 
 namespace crossdesk {
@@ -185,7 +186,7 @@ void PlatformKeyboardCapturer::ResetCompose() {
   if (compose_) xkb_compose_state_reset(compose_);
 }
 
-bool PlatformKeyboardCapturer::CaptureLayoutText(int x11_keycode) {
+bool PlatformKeyboardCapturer::CaptureLayoutText(int x11_keycode, int* typing_key) {
   KeySym symbol = NoSymbol;
   unsigned int consumed = 0;
   if (!XkbLookupKeySym(capture_display_, x11_keycode, capture_xkb_state_, &consumed, &symbol))
@@ -213,11 +214,51 @@ bool PlatformKeyboardCapturer::CaptureLayoutText(int x11_keycode) {
   }
   const auto cp = xkb_keysym_to_utf32(symbol);
   if (cp <= 0x20 || (cp >= 0x7f && cp < 0xa0)) return false;
+  if (typing_key && !(capture_xkb_state_ & consumed & ~(ShiftMask | LockMask))) {
+    *typing_key = ImeTypingKey(cp, capture_xkb_state_ & ShiftMask);
+    if (*typing_key) return false;
+  }
   char utf8[8];
   const int size = xkb_keysym_to_utf8(symbol, utf8, sizeof(utf8));
   if (size <= 1) return false;
   on_text_(std::string(utf8, size - 1));  // xkb_keysym_to_utf8 counts the terminator.
   return true;
+}
+
+static KeyboardKey X11PhysicalKey(Display* display, int x11_keycode) {
+  KeyboardKey key;
+  // Use unshifted key identity, independently of the local input method.
+  // Preserve it until release, even if the keyboard mapping changes.
+  for (int level = 0; level < 2 && key.key_code == 0; ++level) {
+    const KeySym symbol = NormalizeKeySym(XkbKeycodeToKeysym(
+        display, static_cast<KeyCode>(x11_keycode), 0, level));
+    if (symbol == XK_KP_Enter) {
+      key = {0x0D, 0x1C, true};
+    } else if (symbol == XK_ISO_Level3_Shift) {
+      key.key_code = 0xA5;
+    } else if (symbol == XK_grave) {
+      key.key_code = 0xC0;
+    } else if (const auto vk = x11KeySymToVkCode.find(symbol);
+               vk != x11KeySymToVkCode.end()) {
+      key.key_code = vk->second;
+    }
+  }
+  if (!key.key_code) key.key_code = WindowsOemKeyFromLinuxEvdev(x11_keycode - 8);
+  if (key.key_code <= 0) return {};
+  if (!key.scan_code) {
+    LookupWindowsKeyMetadataFromVk(key.key_code, &key.scan_code, &key.extended);
+    if (!key.scan_code) {
+      const int evdev = LinuxEvdevKeycodeFromWindowsVk(key.key_code);
+      for (uint32_t scan = 1; scan <= 0x58; ++scan) {
+        if (evdev >= 0 &&
+            LinuxEvdevKeycodeFromWindowsScanCode(scan, false) == evdev) {
+          key.scan_code = scan;
+          break;
+        }
+      }
+    }
+  }
+  return key;
 }
 
 void PlatformKeyboardCapturer::CaptureKey(int source_id, int x11_keycode,
@@ -238,55 +279,30 @@ void PlatformKeyboardCapturer::CaptureKey(int source_id, int x11_keycode,
 
   const uint64_t identity = CaptureIdentity(source_id, x11_keycode);
   auto found = captured_keys_.find(identity);
-  if (!use_layout_text_) ResetCompose();
+  const auto mode = layout_mode_.load();
+  if (!TranslatesLayoutKeys(mode)) ResetCompose();
   if (found != captured_keys_.end() && !found->second.key.key_code) {
     if (is_down) {
       found->second.last_down = time;
-      if (use_layout_text_) CaptureLayoutText(x11_keycode);
+      if (TranslatesLayoutKeys(mode)) CaptureLayoutText(x11_keycode);
     } else {
       captured_keys_.erase(found);
     }
     return;
   }
   if (found == captured_keys_.end()) {
-    if (is_down && use_layout_text_ && on_text_ && CaptureLayoutText(x11_keycode)) {
+    KeyboardKey key;
+    int* typing_key = mode == KeyboardLayoutMode::Ime ? &key.key_code : nullptr;
+    if (is_down && TranslatesLayoutKeys(mode) && on_text_ &&
+        CaptureLayoutText(x11_keycode, typing_key)) {
       captured_keys_.emplace(identity, CapturedKeyPress<uint32_t>{{}, time});
       return;
     }
     // A press can have reached the Slint fallback just before native capture
     // started. Forward its release too, so that handoff cannot leave a key down.
-    KeyboardKey key;
-    // Use unshifted key identity, independently of the local input method.
-    // Preserve it until release, even if the keyboard mapping changes.
-    for (int level = 0; level < 2 && key.key_code == 0; ++level) {
-      const KeySym symbol = NormalizeKeySym(XkbKeycodeToKeysym(
-          capture_display_, static_cast<KeyCode>(x11_keycode), 0, level));
-      if (symbol == XK_KP_Enter) {
-        key = {0x0D, 0x1C, true};
-      } else if (symbol == XK_ISO_Level3_Shift) {
-        key.key_code = 0xA5;
-      } else if (symbol == XK_grave) {
-        key.key_code = 0xC0;
-      } else if (const auto vk = x11KeySymToVkCode.find(symbol);
-                 vk != x11KeySymToVkCode.end()) {
-        key.key_code = vk->second;
-      }
-    }
-    if (!key.key_code) key.key_code = WindowsOemKeyFromLinuxEvdev(x11_keycode - 8);
-    if (key.key_code <= 0) return;
-    if (!key.scan_code) {
-      LookupWindowsKeyMetadataFromVk(key.key_code, &key.scan_code, &key.extended);
-      if (!key.scan_code) {
-        const int evdev = LinuxEvdevKeycodeFromWindowsVk(key.key_code);
-        for (uint32_t scan = 1; scan <= 0x58; ++scan) {
-          if (evdev >= 0 &&
-              LinuxEvdevKeycodeFromWindowsScanCode(scan, false) == evdev) {
-            key.scan_code = scan;
-            break;
-          }
-        }
-      }
-    }
+    // A layout-resolved VK has no physical US scan code. Let Windows map it.
+    if (!key.key_code) key = X11PhysicalKey(capture_display_, x11_keycode);
+    if (!key.key_code) return;
     found = captured_keys_.emplace(identity, CapturedKeyPress<uint32_t>{key, time}).first;
   }
   const KeyboardKey key = found->second.key;
@@ -508,6 +524,8 @@ bool PlatformKeyboardCapturer::UseWaylandPortal() {
 
 int PlatformKeyboardCapturer::SendKeyboardCommand(int key_code, bool is_down,
                                           uint32_t scan_code, bool extended) {
+  // Unicode packets are handled per peer before physical keyboard injection.
+  if (key_code == kVkPacket) return -1;
   if (UseWaylandPortal())
     return SendWaylandKeyboardCommand(key_code, is_down, scan_code, extended);
 

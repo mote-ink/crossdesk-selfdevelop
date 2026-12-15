@@ -11,6 +11,7 @@
 
 #if defined(_WIN32)
 #include "interactive_desktop.h"
+#include "platform/windows/privacy/privacy_display_off.h"
 #include "platform/windows/screen_capturer/captured_cursor_state.h"
 #include "platform/windows/screen_capturer/screen_capturer_dxgi.h"
 #include "platform/windows/screen_capturer/screen_capturer_gdi.h"
@@ -28,11 +29,22 @@ namespace {
 std::optional<uint64_t> DisplayWindowCaptureRevision(const PrivacyController& privacy) {
 #if defined(__APPLE__)
   return MacDisplayWindowCaptureRevision(privacy.Engaged());
-#else
-  if (privacy.Engaged()) return std::nullopt;
+#elif defined(_WIN32) || (defined(__linux__) && !defined(__OHOS__))
+  // Windows excludes its covers from capture. X11 blanks the output gamma
+  // ramps after the framebuffer read by the capturer.
   return 0;
+#else
+  return std::nullopt;
 #endif
 }
+
+#ifdef _WIN32
+bool PhysicalDisplayCaptureAvailable() {
+  // The privacy guard can run in the frontend while the service owns capture.
+  return GetWindowsPrivacyOutputState() == PrivacyOutputState::inactive &&
+         IsCurrentSessionUserDesktopActive();
+}
+#endif
 
 std::unique_ptr<ScreenCapturer> CreateDisplayCapture() {
 #if defined(_WIN32)
@@ -65,7 +77,10 @@ bool SessionDeviceManager::SupportsDisplayWindows() const {
 }
 
 void SessionDeviceManager::UpdateDisplayCaptures(const std::vector<std::string>& controllers) {
-  std::lock_guard captures_lock(display_captures_mutex_);
+  // The input thread can be resetting the display against a draining backend.
+  // Retry next frame instead of blocking the UI and LAN session pump.
+  std::unique_lock captures_lock(display_captures_mutex_, std::try_to_lock);
+  if (!captures_lock) return;
   std::set<DisplayCaptureKey> requested;
   const auto revision = DisplayWindowCaptureRevision(owner_.privacy_);
   if (owner_.screen_capturer_is_started_ && !capture_stop_pending_ && revision) {
@@ -82,7 +97,7 @@ void SessionDeviceManager::UpdateDisplayCaptures(const std::vector<std::string>&
 
   if (requested.empty() && display_captures_.empty()) return;
 #ifdef _WIN32
-  if (!requested.empty() && (owner_.DeferDisplayPublication() || !IsCurrentSessionUserDesktopActive()))
+  if (!requested.empty() && (owner_.DeferDisplayPublication() || !PhysicalDisplayCaptureAvailable()))
     requested.clear();
 #endif
   const auto displays = display_info_list();
@@ -177,7 +192,7 @@ bool SessionDeviceManager::StartDisplayWindowCapture(
         DisplayWindowCaptureRevision(owner_.privacy_) != key.privacy_revision) return;
 #if defined(_WIN32)
     input->last_frame.store(std::chrono::steady_clock::now(), std::memory_order_relaxed);
-    if (owner_.DeferDisplayPublication() || !IsCurrentSessionUserDesktopActive()) return;
+    if (owner_.DeferDisplayPublication() || !PhysicalDisplayCaptureAvailable()) return;
     if (input->cursor_monitor && input->embedded != current_capture_frame.cursor_embedded) {
       input->embedded = current_capture_frame.cursor_embedded;
       SharedCapturedCursorState().UpdateIndependent(input->embedded, input->cursor_monitor);
@@ -197,7 +212,7 @@ bool SessionDeviceManager::StartDisplayWindowCapture(
     frame.height = height;
     frame.native_frame = native;
     for (const auto& id : viewers) {
-      if (owner_.managed_host_frontend_ && id.rfind("lan/", 0) != 0) continue;
+      if (owner_.UsesHostMirror(id)) continue;
       if (!owner_.DisplayResolutionsReadyForCapture(id) ||
           !owner_.preview_subscriptions_.ShouldSend(id, std::chrono::steady_clock::now(), wire_stream))
         continue;

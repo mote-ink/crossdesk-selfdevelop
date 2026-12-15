@@ -3,32 +3,14 @@ import UIKit
 /// UIKit identifies physical keys by USB HID usage. Remote desktops expect Windows virtual keys.
 final class RemotePhysicalKeyboard {
     var send: ((UInt, Bool) -> Void)?
+    var swapCtrlAndCommand = false
     private var held: [UIKeyboardHIDUsage: UInt] = [:]
 
-    private var localPresses: Set<UIKeyboardHIDUsage> = []
     var shortcutHeld: Bool { held.values.contains { [0x11, 0x12, 0x5B].contains($0) } }
-
-    // Keep the owner chosen on key-down through repeats and key-up, even if a modifier changes.
-    func usesLocalLayout(_ usage: UIKeyboardHIDUsage, flags: UIKeyModifierFlags, characters: String,
-                         base: String, composing: Bool, down: Bool) -> Bool {
-        if !down { return localPresses.remove(usage) != nil }
-        if localPresses.contains(usage) { return true }
-        guard held[usage] == nil, flags.intersection([.command, .control]).isEmpty,
-              !held.values.contains(0x11), !held.values.contains(0x5B) else { return false }
-        switch usage.rawValue {
-        case 0x04...0x27, 0x2C...0x38, 0x64, 0x87...0x8C:
-            if flags.contains(.alternate) && !characters.isEmpty && characters == base { return false }
-        case 0x28...0x2A, 0x4F...0x52:
-            guard composing else { return false }
-        default: return false
-        }
-        localPresses.insert(usage)
-        return true
-    }
 
     @discardableResult
     func update(_ usage: UIKeyboardHIDUsage, down: Bool) -> Bool {
-        guard let code = Self.windowsCode(usage) else { return false }
+        guard let code = held[usage] ?? windowsCode(usage) else { return false }
         if down {
             let previouslyHeld = held.values.contains(code)
             let repeatPress = held.updateValue(code, forKey: usage) != nil
@@ -42,10 +24,21 @@ final class RemotePhysicalKeyboard {
     func releaseAll() {
         for code in Set(held.values) { send?(code, false) }
         held.removeAll()
-        localPresses.removeAll()
     }
 
-    private static func windowsCode(_ usage: UIKeyboardHIDUsage) -> UInt? {
+    // Keep both modifiers on the same mapping until the last one is released,
+    // even if the preference or host platform changes during a shortcut.
+    private var swapForCurrentChord: Bool {
+        if let control = held[.keyboardLeftControl] ?? held[.keyboardRightControl] {
+            return control == 0x5B
+        }
+        if let command = held[.keyboardLeftGUI] ?? held[.keyboardRightGUI] {
+            return command == 0x11
+        }
+        return swapCtrlAndCommand
+    }
+
+    private func windowsCode(_ usage: UIKeyboardHIDUsage) -> UInt? {
         let raw = UInt(usage.rawValue)
         switch raw {
         case 0x04...0x1D: return 0x41 + raw - 0x04 // A–Z
@@ -96,10 +89,10 @@ final class RemotePhysicalKeyboard {
         case .keypadPlus: return 0x6B
         case .keypadPeriod: return 0x6E
         case .keyboardApplication: return 0x5D
-        case .keyboardLeftControl, .keyboardRightControl: return 0x11
+        case .keyboardLeftControl, .keyboardRightControl: return swapForCurrentChord ? 0x5B : 0x11
         case .keyboardLeftShift, .keyboardRightShift: return 0x10
         case .keyboardLeftAlt, .keyboardRightAlt: return 0x12
-        case .keyboardLeftGUI, .keyboardRightGUI: return 0x5B
+        case .keyboardLeftGUI, .keyboardRightGUI: return swapForCurrentChord ? 0x11 : 0x5B
         default: return nil
         }
     }
