@@ -43,7 +43,7 @@ struct Session {
   Target target;
   std::string key, session_id, local_id, remote_id, auth_request;
   std::string password, error, observed_host_key, invite_id;
-  bool incoming = false;
+  bool incoming = false, is_temporary = false;
   uint64_t epoch = 0, receive_seq = 0, send_seq = 0;
   std::chrono::steady_clock::time_point deadline;
   MiniRtcPeerPtr* peer = nullptr;  // Only published/cleared by the manager.

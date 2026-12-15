@@ -401,11 +401,17 @@ SessionManager::SessionPtr SessionManager::Connect(
     const std::string& expected_key, bool saved_password) {
   if (stopping_ || sessions_.size() >= 24 || (controller_peer_ && !sessions_.empty()))
     throw std::runtime_error("LAN connection limit reached");
-  auto code = TemporaryPassword::Normalize(password);
-  if (!code.empty()) password = std::move(code);
-  else if (!ValidPassword(password))
+  bool is_temporary = false;
+  if (password.size() == 9 && password[4] == '-') {
+    auto code = TemporaryPassword::Normalize(password);
+    if (!code.empty()) {
+      password = std::move(code);
+      is_temporary = true;
+    }
+  }
+  if (!is_temporary && !ValidPassword(password))
     throw std::runtime_error(
-        "LAN password must contain exactly 6 ASCII letters or digits");
+        "LAN password must contain 6 to 32 ASCII letters or digits");
   const auto target = ParseDialEndpoint(address, port);
   if (target.kind == DialEndpoint::DnsName &&
       (saved_password || !expected_key.empty()) &&
@@ -422,6 +428,7 @@ SessionManager::SessionPtr SessionManager::Connect(
   s->target = Target{target.host, {}, target.port};
   s->channel = transport_.Connect(target, expected_key);
   s->password = std::move(password);
+  s->is_temporary = is_temporary;
   s->epoch = epoch_;
   s->key = "lan/" + RandomHex(16);
   s->deadline = Clock::now() + std::chrono::seconds(8);
@@ -886,7 +893,7 @@ void SessionManager::Tick() {
                      {"request_id", s->auth_request},
                      {"password", std::exchange(s->password, {})},
                      {"capabilities", Capabilities()}};
-        if (auth["password"].get_ref<const std::string&>().size() == 8)
+        if (s->is_temporary)
           auth["credential_type"] = "temporary";
         Send(s, auth);
         Wipe(auth["password"].get_ref<std::string&>());
