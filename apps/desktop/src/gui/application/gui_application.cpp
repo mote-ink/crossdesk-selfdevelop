@@ -9371,7 +9371,22 @@ std::string GuiApplication::DiagnosticReport(bool failure) const {
   const int port = custom ? config_center_->GetSignalServerPort() : config_center_->GetDefaultSignalServerPort();
   char report[2048]{};
   if (MiniRtcReadDiagnosticReport(DiagnosticDirectory().c_str(), host.c_str(), port,
-                                  failure, report, sizeof(report)) != 0) return {};
+                                  failure, report, sizeof(report)) != 0 ||
+      report[0] == '\0') {
+    std::string fallback = std::string("CrossDesk ") + CROSSDESK_VERSION + " (" +
+                           SDL_GetPlatform() + ")\n";
+    const bool lan_mode = ui_ && ui_->main->get_lan_mode();
+    fallback += "mode=" + std::string(lan_mode ? "ip_direct" : "id") + "\n";
+    if (ui_) {
+      const std::string status(ui_->main->get_connection_status_text());
+      const std::string input_error(ui_->main->get_connection_input_error());
+      if (!status.empty()) fallback += "status=" + status + "\n";
+      if (!input_error.empty()) fallback += "input_error=" + input_error + "\n";
+    }
+    if (!lan_error_.empty()) fallback += "lan_error=" + lan_error_ + "\n";
+    fallback += "diagnostic=no_minirtc_report";
+    return fallback;
+  }
   return std::string("CrossDesk ") + CROSSDESK_VERSION + " (" + SDL_GetPlatform() + ")\n" + report;
 }
 

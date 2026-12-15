@@ -1635,7 +1635,14 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     void copyDiagnostics(boolean failure) {
         String directory = new java.io.File(getNoBackupFilesDir(), "diagnostics").getAbsolutePath();
         String report = NativeSession.diagnosticReport(directory, host, port, failure);
-        if (report.isEmpty()) { toast(L10n.tr("复制失败，请重试")); return; }
+        if (report.isEmpty()) {
+            StringBuilder fallback = new StringBuilder();
+            fallback.append("mode=").append(connectedRemote.contains(":") ? "ip_direct" : "id").append('\n');
+            if (!pendingConnectionMessage.isEmpty()) fallback.append("status=").append(pendingConnectionMessage).append('\n');
+            if (!signalError.isEmpty()) fallback.append("signal_error=").append(signalError).append('\n');
+            fallback.append("diagnostic=no_minirtc_report");
+            report = fallback.toString();
+        }
         getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("CrossDesk",
                 "CrossDesk " + applicationVersion() + " (Android)\n" + report));
         toast(L10n.tr("已复制到剪贴板"));
